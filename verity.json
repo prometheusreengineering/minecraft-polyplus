@@ -1,0 +1,26 @@
+{
+  "name": "prometheus-polyplus",
+  "description": "The Prometheus loader (only stage 0 is installed; .github/scripts/verity_profile.sh points it at the core and this patch) with the latest PolyPlus release on each Minecraft version it ships for on Modrinth (Fabric; its Ornithe 1.8.9 build waits for Verity to support Ornithe), against .github/polyplus-fake on loopback: a made-up account signs in there, and the public catalog comes through it from PolyPlus's real server. polyplus.apiUrl, PolyPlus's own override, points PolyPlus at the fake, and minecraft.api.session.host sends its Mojang join there too. .github/verity/polyplus/privacy.json accepts PolyPlus's terms, which nobody can click in a headless game.",
+  "targets": [
+    { "select": { "modrinth": ["polyplus"] } }
+  ],
+  "mods": [
+    { "path": "loader/prometheus-*-minecraft.jar", "match": "always" },
+    { "modrinth": "polyplus" }
+  ],
+  "files": [
+    { "from": ".github/verity/polyplus", "to": "polyplus" }
+  ],
+  "jvm": {
+    "memoryMb": 3072,
+    "args": [
+      "-Dpolyplus.apiUrl=http://127.0.0.1:47900",
+      "-Dminecraft.api.session.host=http://127.0.0.1:47900",
+      "-XX:TieredStopAtLevel=1",
+      "-XX:+UseSerialGC"
+    ]
+  },
+  "display": { "mode": "headless" },
+  "run": { "onlyTargetsWithAllMods": true, "assets": "none" },
+  "test": { "startupTimeoutSec": 900, "timeoutSec": 1200 }
+}
