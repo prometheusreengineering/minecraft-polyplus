@@ -51,6 +51,14 @@ class Record:
             self.file.flush()
 
 
+# What authlib's YggdrasilUserApiService reads: every privilege on, nothing banned.
+PLAYER_ATTRIBUTES = {
+    "privileges": {name: {"enabled": True} for name in ("onlineChat", "multiplayerServer", "multiplayerRealms", "telemetry")},
+    "profanityFilterPreferences": {"profanityFilterOn": False},
+    "banStatus": {"bannedScopes": {}},
+}
+
+
 def handler(record, upstream):
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -83,7 +91,15 @@ def handler(record, upstream):
                 return self.websocket()
             if path == "/cosmetics/player":
                 return self.reply(200, {"cosmetics": [], "emotes": [], "equipped": {}})
-            self.proxy()
+            # Minecraft's own services (authlib reads these at startup once every Mojang host points here).
+            if path == "/player/attributes":
+                return self.reply(200, PLAYER_ATTRIBUTES)
+            if path == "/privacy/blocklist":
+                return self.reply(200, {"blockedProfiles": []})
+            # Only PolyPlus's public catalog goes to the real server; nothing meant for Mojang reaches Polyfrost.
+            if path == "/cosmetics" or path.startswith("/cosmetics/"):
+                return self.proxy()
+            self.reply(404, {"error": "not faked"})
 
         def do_POST(self):
             self.body()
