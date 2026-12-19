@@ -1,0 +1,4 @@
+Manifest-Version: 1.0
+Automatic-Module-Name: prometheus.polyplus
+FMLModType: GAMELIBRARY
+MixinConfigs: prometheus.polyplus.mixins.json

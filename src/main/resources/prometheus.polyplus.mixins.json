@@ -1,0 +1,12 @@
+{
+    "required": false,
+    "package": "ing.prometheusreengineer.minecraft.polyplus.mixin",
+    "compatibilityLevel": "JAVA_8",
+    "plugin": "ing.prometheusreengineer.minecraft.polyplus.MixinAudit",
+    "mixins": [
+    ],
+    "injectors": {
+        "defaultRequire": 0
+    },
+    "minVersion": "0.8.0"
+}
