@@ -99,8 +99,7 @@ class MixinAuditTest {
         String mixins = "ing.prometheusreengineer.minecraft.polyplus.mixin.org.polyfrost.polyplus.client.";
         assertEquals(Arrays.asList("prometheus$emotes", "prometheus$equipped", "prometheus$owned", "prometheus$particleColor"),
                 handlersOf(mixins + "network.http.responses.MixinPlayerCosmetics"));
-        assertEquals(Arrays.asList("prometheus$keepSaved", "prometheus$restoreEmote", "prometheus$saveEmote", "prometheus$setEquipped"),
-                handlersOf(mixins + "cosmetics.MixinCosmeticCatalog"));
+        assertEquals(Arrays.asList("prometheus$keepSaved", "prometheus$setEquipped"), handlersOf(mixins + "cosmetics.MixinCosmeticCatalog"));
         assertEquals(Collections.singletonList("prometheus$answer"), handlersOf(mixins + "network.websocket.MixinPolyConnection"));
     }
 

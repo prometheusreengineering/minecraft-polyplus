@@ -54,7 +54,6 @@ class SavesTest {
     void nothingIsSavedAtFirst() {
         assertNull(Saves.equipped(), "the server's equipment applies");
         assertFalse(Saves.hasParticleColor());
-        assertFalse(Saves.hasSelectedEmote());
         assertNull(Saves.colors(12));
         assertFalse(Files.exists(file));
     }
@@ -82,7 +81,6 @@ class SavesTest {
     void everythingSurvivesARelaunch() {
         Saves.equip(map("Hat", 12, "Cape", 23), server(Collections.<String, Integer>emptyMap()));
         Saves.setParticleColor(0x3FA9F5);
-        Saves.selectEmote(148);
         Saves.setColors(12, false, map("primary", 0xFF0000));
         Saves.setColors(23, true, null);
 
@@ -91,8 +89,6 @@ class SavesTest {
         assertEquals(map("Hat", 12, "Cape", 23), Saves.equipped());
         assertTrue(Saves.hasParticleColor());
         assertEquals(Integer.valueOf(0x3FA9F5), Saves.particleColor());
-        assertTrue(Saves.hasSelectedEmote());
-        assertEquals(Integer.valueOf(148), Saves.selectedEmote());
         assertFalse(Saves.colors(12).active);
         assertEquals(map("primary", 0xFF0000), Saves.colors(12).parts);
         assertTrue(Saves.colors(23).active);
@@ -105,17 +101,6 @@ class SavesTest {
         Saves.use(file);
         assertTrue(Saves.hasParticleColor(), "the player chose none");
         assertNull(Saves.particleColor());
-    }
-
-    @Test
-    void selectingTheSameEmoteAgainChangesNothing() {
-        assertTrue(Saves.selectEmote(148));
-        assertFalse(Saves.selectEmote(148));
-        assertTrue(Saves.selectEmote(null));
-        assertFalse(Saves.selectEmote(null));
-        Saves.use(file);
-        assertTrue(Saves.hasSelectedEmote(), "the player unequipped it");
-        assertNull(Saves.selectedEmote());
     }
 
     @Test
@@ -132,10 +117,9 @@ class SavesTest {
     @Test
     void aValueOfTheWrongTypeStartsFromTheServer() throws IOException {
         Files.createDirectories(file.getParent());
-        Files.write(file, "{\"particleColor\": 5, \"selectedEmote\": 148, \"equipped\": {\"Hat\": {}}}".getBytes(StandardCharsets.UTF_8));
+        Files.write(file, "{\"equipped\": {\"Hat\": {}}, \"particleColor\": 5}".getBytes(StandardCharsets.UTF_8));
         assertNull(Saves.equipped());
         assertFalse(Saves.hasParticleColor(), "nothing from a file that's partly wrong");
-        assertFalse(Saves.hasSelectedEmote());
     }
 
     @Test

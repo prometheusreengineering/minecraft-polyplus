@@ -14,7 +14,6 @@ import org.polyfrost.polyplus.client.network.websocket.PolyConnection;
 import org.polyfrost.polyplus.client.network.websocket.ServerboundPacket;
 import org.polyfrost.polyplus.client.utils.ClientPlatform;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -85,7 +84,6 @@ final class GameChecks {
             send(new ServerboundPacket.PlayEmote(emote, null, null));
             if (Replies.answered("PlayEmote") == 0) throw new AssertionError("PlayEmote went to the server");
         });
-        Verity.test("the equipped emote is saved, and comes back when PolyPlus forgets it", GameChecks::equipEmote);
         Verity.test("the particle color is saved instead of sent", () -> {
             send(new ServerboundPacket.SetParticleColor(PARTICLE_COLOR, null));
             Integer saved = Saves.particleColor();
@@ -117,32 +115,6 @@ final class GameChecks {
             return worn != null && worn.containsValue(pick.getId());
         });
         if (!shown) throw new AssertionError(pick.getId() + " saved but not worn: " + CosmeticCatalog.INSTANCE.getRemoteEquipped(player));
-    }
-
-    /**
-     * Equips an emote through the wardrobe's own call, then empties PolyPlus's field for it, as a relaunch does: the
-     * saved emote has to come back.
-     */
-    private static void equipEmote() {
-        final int emote = Catalog.emoteIds().iterator().next();
-        try {
-            final Method equip = Suspend.hashed(CosmeticService.class, "equipEmote", "");
-            Throwable failed = Suspend.failure(Suspend.run(continuation -> equip.invoke(CosmeticService.INSTANCE, emote, continuation), 60));
-            if (failed != null) throw new AssertionError("equipping emote " + emote + " failed", failed);
-            if (!Saves.hasSelectedEmote() || !Integer.valueOf(emote).equals(Saves.selectedEmote())) {
-                throw new AssertionError("emote " + emote + " not saved: " + Saves.selectedEmote());
-            }
-            Field selected = CosmeticCatalog.class.getDeclaredField("selectedEmoteId");
-            selected.setAccessible(true);
-            selected.set(null, null);
-            Integer back = CosmeticCatalog.INSTANCE.selectedEmoteId();
-            if (!Integer.valueOf(emote).equals(back)) throw new AssertionError("emote " + emote + " saved, but PolyPlus answers " + back);
-            if (!Integer.valueOf(emote).equals(selected.get(null))) throw new AssertionError("emote " + emote + " answered but not selected again");
-        } catch (AssertionError e) {
-            throw e;
-        } catch (Exception e) {
-            throw new IllegalStateException("equipping emote " + emote + " threw", e);
-        }
     }
 
     /** A cosmetic whose fit doesn't depend on the skin (no waiting for it to load), with a slot, not worn yet. */

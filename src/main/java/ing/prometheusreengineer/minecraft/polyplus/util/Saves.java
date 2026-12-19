@@ -19,7 +19,6 @@ import java.nio.file.Path;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
@@ -42,8 +41,6 @@ public final class Saves {
     private static @Nullable Map<String, Integer> equipped;
     private static boolean hasParticleColor;
     private static @Nullable Integer particleColor;
-    private static boolean hasSelectedEmote;
-    private static @Nullable Integer selectedEmote;
     /** Custom colors per cosmetic id: whether they're on, and each part's color. */
     private static final Map<Integer, Colors> colors = new LinkedHashMap<>();
     private static boolean loaded;
@@ -103,30 +100,6 @@ public final class Saves {
         save();
     }
 
-    public static synchronized boolean hasSelectedEmote() {
-        load();
-        return hasSelectedEmote;
-    }
-
-    /**
-     * The emote the player selected (the wardrobe's equipped emote), which PolyPlus keeps only while the game runs; null
-     * means none. Only meaningful when {@link #hasSelectedEmote()}.
-     */
-    public static synchronized @Nullable Integer selectedEmote() {
-        load();
-        return selectedEmote;
-    }
-
-    /** @return whether that changed what's saved */
-    public static synchronized boolean selectEmote(@Nullable Integer id) {
-        load();
-        if (hasSelectedEmote && Objects.equals(selectedEmote, id)) return false;
-        hasSelectedEmote = true;
-        selectedEmote = id;
-        save();
-        return true;
-    }
-
     public static synchronized @Nullable Colors colors(int cosmeticId) {
         load();
         return colors.get(cosmeticId);
@@ -156,11 +129,6 @@ public final class Saves {
                 JsonElement color = root.get("particleColor");
                 particleColor = color.isJsonNull() ? null : color.getAsInt();
             }
-            if (root.has("selectedEmote")) {
-                hasSelectedEmote = true;
-                JsonElement emote = root.get("selectedEmote");
-                selectedEmote = emote.isJsonNull() ? null : emote.getAsInt();
-            }
             if (root.has("colors")) {
                 for (Map.Entry<String, JsonElement> e : root.getAsJsonObject("colors").entrySet()) {
                     JsonObject saved = e.getValue().getAsJsonObject();
@@ -179,8 +147,6 @@ public final class Saves {
             equipped = null;
             hasParticleColor = false;
             particleColor = null;
-            hasSelectedEmote = false;
-            selectedEmote = null;
             colors.clear();
             failed("unreadable, starting from the server's cosmetics", e);
         }
@@ -194,7 +160,6 @@ public final class Saves {
             root.add("equipped", slots);
         }
         if (hasParticleColor) root.addProperty("particleColor", particleColor);
-        if (hasSelectedEmote) root.addProperty("selectedEmote", selectedEmote);
         if (!colors.isEmpty()) {
             JsonObject all = new JsonObject();
             for (Map.Entry<Integer, Colors> e : colors.entrySet()) {
@@ -239,8 +204,6 @@ public final class Saves {
         equipped = null;
         hasParticleColor = false;
         particleColor = null;
-        hasSelectedEmote = false;
-        selectedEmote = null;
         colors.clear();
         loaded = false;
     }
