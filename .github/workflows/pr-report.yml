@@ -22,8 +22,7 @@ jobs:
       contents: write
       issues: write
       pull-requests: read
-    uses: prometheusreengineering/.github/.github/workflows/report.yml@feat/shared-ci
+    uses: prometheusreengineering/.github/.github/workflows/report.yml@v1
     with:
       workflow: Verity
-      ref: feat/shared-ci
     secrets: inherit
