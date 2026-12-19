@@ -4,6 +4,7 @@
     "compatibilityLevel": "JAVA_8",
     "plugin": "ing.prometheusreengineer.minecraft.polyplus.MixinAudit",
     "mixins": [
+        "org.polyfrost.polyplus.client.MixinPolyPlusClient",
         "org.polyfrost.polyplus.client.cosmetics.MixinCosmeticCatalog",
         "org.polyfrost.polyplus.client.network.http.responses.MixinCosmeticList",
         "org.polyfrost.polyplus.client.network.http.responses.MixinPlayerCosmetics",
