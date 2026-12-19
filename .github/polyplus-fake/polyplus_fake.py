@@ -59,6 +59,36 @@ PLAYER_ATTRIBUTES = {
 }
 
 
+
+
+def discovery(base):
+    """Mojang's discovery document (discovery.minecraftservices.com/minecraft/client), which authlib 10+ (Minecraft
+    26.3+) reads its endpoints from instead of host properties, with every Mojang host pointing here."""
+    def service(**endpoints):
+        return {"endpoints": {name: {"uri": base + path} for name, path in endpoints.items()}}
+    return {
+        "environment": "prod",
+        "product": "minecraft",
+        "discovery": {
+            "authentication": service(getPublicKeys="/publickeys", loginXbox="/authentication/login_with_xbox"),
+            "session": service(getProfileById="/session/minecraft/profile/{profileId}",
+                               verify="/session/minecraft/hasJoined", join="/session/minecraft/join"),
+            "player": service(updatePresence="/presence", sendReport="/player/report", getAttributes="/player/attributes",
+                              getFriends="/friends", getCertificates="/player/certificates",
+                              updateAttributes="/player/attributes", updateFriends="/friends",
+                              getBlocklist="/privacy/blocklist"),
+            "profiles": {"endpoints": {
+                "getManyByName": {"uri": base + "/profiles/minecraft"},
+                "getByName": {"uri": base + "/users/profiles/minecraft/{name}"},
+                "getTexture": {"validUris": ["https://textures.minecraft.net/texture/{textureId}",
+                                             "http://textures.minecraft.net/texture/{textureId}"]},
+            }},
+            "telemetry": service(sendEvents="/events"),
+            "signaling": service(getConfiguration="/signaling/configuration", connect="{signalingUri}/ws/v1.0/messaging/connect/java"),
+        },
+    }
+
+
 def handler(record, upstream):
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -91,6 +121,8 @@ def handler(record, upstream):
                 return self.websocket()
             if path == "/cosmetics/player":
                 return self.reply(200, {"cosmetics": [], "emotes": [], "equipped": {}})
+            if path == "/discovery":
+                return self.reply(200, discovery("http://" + self.headers.get("Host", "127.0.0.1")))
             # Minecraft's own services (authlib reads these at startup once every Mojang host points here).
             if path == "/player/attributes":
                 return self.reply(200, PLAYER_ATTRIBUTES)
