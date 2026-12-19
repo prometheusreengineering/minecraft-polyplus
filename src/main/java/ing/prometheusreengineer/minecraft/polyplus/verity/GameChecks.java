@@ -69,11 +69,14 @@ final class GameChecks {
             return;
         }
         Verity.pass("every catalog cosmetic owned (" + Catalog.cosmeticIds().size() + ")");
-        Verity.test("every catalog emote owned", () -> {
+        // emotes can come in a moment after the cosmetics, as the catalog's last groups load
+        if (await("the player's emotes", () -> catalog.ownedEmoteIds().containsAll(Catalog.emoteIds()))) {
+            Verity.pass("every catalog emote owned (" + Catalog.emoteIds().size() + ")");
+        } else {
             Set<Integer> missing = new HashSet<>(Catalog.emoteIds());
             missing.removeAll(catalog.ownedEmoteIds());
-            if (!missing.isEmpty()) throw new AssertionError("not owned: " + missing);
-        });
+            Verity.fail("every catalog emote owned", "not owned: " + missing);
+        }
 
         Verity.test("an equip is saved instead of sent, and shown", GameChecks::equip);
         Verity.test("an emote plays without the server", () -> {
