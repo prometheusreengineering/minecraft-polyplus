@@ -18,3 +18,5 @@ verity-report/
 /loader-src/
 /lib-src/
 /prometheus/
+# fabric-language-kotlin for Ornithe targets (.github/scripts/verity_profile.sh)
+/deps/

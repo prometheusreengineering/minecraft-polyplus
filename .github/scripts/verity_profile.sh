@@ -26,6 +26,16 @@ patch="$(ls target/prometheus-*-polyplus.jar)"
 # not ./prometheus, a relative folder the patches move their files out of
 folder=".prometheus"
 
+# PolyPlus, OneConfig and polycompose need fabric-language-kotlin, which has no Ornithe file on Modrinth, so Verity
+# finds none for the 1.8.9 target. Its Fabric jar runs on any version (OneClient installs it there too): verity.json
+# adds it to Ornithe targets from deps/.
+mkdir -p deps
+flk="$(curl -fsSL --retry 3 -A "prometheusreengineering/minecraft-polyplus (CI)" \
+  'https://api.modrinth.com/v2/project/fabric-language-kotlin/version?loaders=%5B%22fabric%22%5D' \
+  | jq -c '[.[] | select(.version_type == "release")] | first | .files[] | select(.primary) | {url, sha512: .hashes.sha512}')"
+curl -fsSL --retry 3 "$(jq -r .url <<<"$flk")" -o deps/fabric-language-kotlin.jar
+echo "$(jq -r .sha512 <<<"$flk")  deps/fabric-language-kotlin.jar" | sha512sum -c - > /dev/null
+
 mkdir -p prometheus/cache
 jq --slurpfile entry .github/verity/patch.json \
   'if any(.[]; .repositoryName == $entry[0].repositoryName) then . else . + $entry end' \

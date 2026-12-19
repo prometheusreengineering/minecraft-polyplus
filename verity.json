@@ -1,12 +1,13 @@
 {
   "name": "prometheus-polyplus",
-  "description": "The Prometheus loader (only stage 0 is installed; .github/scripts/verity_profile.sh points it at the core and this patch) with the latest PolyPlus release on each Minecraft version it ships for on Modrinth (Fabric; its Ornithe 1.8.9 build waits for Verity to support Ornithe), against .github/polyplus-fake on loopback: a made-up account signs in there, and the public catalog comes through it from PolyPlus's real server. polyplus.apiUrl, PolyPlus's own override, points PolyPlus at the fake, and minecraft.api's session, services and profiles hosts (authlib ignores them unless all three are set) and, from 26.3, its discovery host send its Mojang join there too. .github/verity/polyplus/privacy.json accepts PolyPlus's terms, which nobody can click in a headless game.",
+  "description": "The Prometheus loader (only stage 0 is installed; .github/scripts/verity_profile.sh points it at the core and this patch) with the latest PolyPlus release on each Minecraft version it ships for on Modrinth (Fabric only for now: the Ornithe 1.8.9 build requires Java 25, which Verity only gives it from the release after 1.4.0. fabric-language-kotlin has no Ornithe file on Modrinth, so .github/scripts/verity_profile.sh downloads its Fabric jar, which runs on any version, into deps/ for Ornithe targets), against .github/polyplus-fake on loopback: a made-up account signs in there, and the public catalog comes through it from PolyPlus's real server. polyplus.apiUrl, PolyPlus's own override, points PolyPlus at the fake, and minecraft.api's session, services and profiles hosts (authlib ignores them unless all three are set) and, from 26.3, its discovery host send its Mojang join there too. .github/verity/polyplus/privacy.json accepts PolyPlus's terms, which nobody can click in a headless game.",
   "targets": [
-    { "select": { "modrinth": ["polyplus"] } }
+    { "select": { "modrinth": ["polyplus"], "loaders": ["fabric"] } }
   ],
   "mods": [
     { "path": "loader/prometheus-*-minecraft.jar", "match": "always" },
-    { "modrinth": "polyplus" }
+    { "modrinth": "polyplus" },
+    { "path": "deps/fabric-language-kotlin.jar", "loaders": ["ornithe"] }
   ],
   "files": [
     { "from": ".github/verity/polyplus", "to": "polyplus" }
