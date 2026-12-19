@@ -10,6 +10,8 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.spongepowered.asm.mixin.injection.selectors.InvalidSelectorException;
+import org.spongepowered.asm.mixin.injection.selectors.TargetSelector;
 
 import java.io.File;
 import java.io.IOException;
@@ -20,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -124,8 +127,11 @@ class MixinTargetsTest {
         List<String> methods = stringList(value(injector, "method"));
         assertFalse(methods.isEmpty(), "the injector names no method");
         for (String method : methods) {
+            // What Mixin does with it in game: a name Mixin refuses (Kotlin's 'name-hash') fails there, not here.
+            assertDoesNotThrow(() -> TargetSelector.parseAndValidate(method, null), "Mixin refuses the selector " + method);
             List<MethodNode> matches = resolve(target, method);
             assertFalse(matches.isEmpty(), "no method " + method + " in " + target.name);
+            if (method.startsWith("/")) assertEquals(1, matches.size(), "the regex " + method + " matches " + matches.size() + " methods");
             for (Object at : list(value(injector, "at"))) {
                 AnnotationNode atNode = (AnnotationNode) at;
                 if (!"INVOKE".equals(value(atNode, "value"))) continue;
@@ -162,8 +168,14 @@ class MixinTargetsTest {
         return false;
     }
 
-    /** Mixin's method selector: {@code name}, or {@code name(desc)ret}. */
+    /** Mixin's method selector: {@code name}, {@code name(desc)ret}, or a regex on the name, {@code /regex/}. */
     private static List<MethodNode> resolve(ClassNode target, String selector) {
+        if (selector.length() > 1 && selector.startsWith("/") && selector.endsWith("/")) {
+            Pattern regex = Pattern.compile(selector.substring(1, selector.length() - 1));
+            List<MethodNode> found = new ArrayList<>();
+            for (MethodNode m : target.methods) if (regex.matcher(m.name).find()) found.add(m);
+            return found;
+        }
         int paren = selector.indexOf('(');
         String name = paren < 0 ? selector : selector.substring(0, paren);
         String desc = paren < 0 ? null : selector.substring(paren);
@@ -263,6 +275,11 @@ class MixinTargetsTest {
         assertTrue(resolve(list, "noSuchMethod").isEmpty());
         assertTrue(resolve(list, "getContents()Lno/Such;").isEmpty(), "a selector's descriptor must match too");
         assertFalse(resolve(list, "getContents").isEmpty());
+        assertFalse(resolve(list, "/^getContents$/").isEmpty());
+        assertTrue(resolve(list, "/^getContent$/").isEmpty(), "a regex selector must match the whole name when anchored");
+        // The rule the game enforced: Kotlin's hashed names only work as regex selectors.
+        assertThrows(InvalidSelectorException.class, () -> TargetSelector.parseAndValidate("setEquipped-gIAlu-s", null));
+        assertDoesNotThrow(() -> TargetSelector.parseAndValidate("/^setEquipped-gIAlu-s$/", null));
         for (MethodNode m : resolve(list, "getContents")) assertFalse(calls(m, "Ljava/lang/Object;noSuchMethod()V"));
     }
 }

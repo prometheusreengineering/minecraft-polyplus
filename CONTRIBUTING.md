@@ -53,7 +53,8 @@ To run CI's in-game check on your machine instead, follow the local steps in [CL
 
 - List every mixin in `src/main/resources/prometheus.polyplus.mixins.json`.
 - PolyPlus is Kotlin: target methods by the name in the bytecode (suspend and inline-class methods have a hash suffix,
-  like `setEquipped-gIAlu-s`), and check it in every build with `javap -p`.
+  like `setEquipped-gIAlu-s`), and check it in every build with `javap -p`. Mixin only accepts such a name as a regex
+  selector: `method = "/^setEquipped-gIAlu-s$/"`.
 - A PolyPlus update must never crash the game. Wrap every handler body in
   `try { ... } catch (RuntimeException | LinkageError e) { Problems.report("what it does", e); }`. Mixins and
   injections that no longer fit are skipped, and CI fails on any of it.

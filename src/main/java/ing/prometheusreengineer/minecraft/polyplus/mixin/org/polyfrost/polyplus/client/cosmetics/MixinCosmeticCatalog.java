@@ -30,8 +30,9 @@ import java.util.UUID;
  */
 @Mixin(value = CosmeticCatalog.class, remap = false)
 public class MixinCosmeticCatalog {
-    // setEquipped's JVM name: Kotlin adds a hash because it returns a Result.
-    @Inject(method = "setEquipped-gIAlu-s", at = @At("HEAD"), cancellable = true)
+    // setEquipped's JVM name: Kotlin adds a hash because it returns a Result. Mixin refuses a '-' in a plain name, so
+    // it's a regex selector.
+    @Inject(method = "/^setEquipped-gIAlu-s$/", at = @At("HEAD"), cancellable = true)
     private void prometheus$setEquipped(PartialEquippedCosmetics partial, Continuation<?> continuation, CallbackInfoReturnable<Object> cir) {
         try {
             Map<String, Integer> changes = Slots.names(partial.getEquipped());
