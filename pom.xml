@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>ing.prometheusreengineer.minecraft</groupId>
+    <artifactId>prometheus</artifactId>
+    <version>1.0.0-polyplus</version>
+    <description>The Prometheus' patch for PolyPlus (OneClient).</description>
+
+    <repositories>
+        <repository>
+            <id>spongepowered-repo</id>
+            <url>https://repo.spongepowered.org/maven/</url>
+        </repository>
+        <repository>
+            <id>prometheus</id>
+            <url>https://maven.prometheusreengineer.ing/</url>
+        </repository>
+    </repositories>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>compile</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.spongepowered</groupId>
+            <artifactId>mixin</artifactId>
+            <version>0.8.7</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.google.guava</groupId>
+            <artifactId>guava</artifactId>
+            <version>33.8.0-jre</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- Every Minecraft version ships Gson (1.8.9 an old 2.2.4: only use what that has). -->
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+            <version>2.11.0</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.ow2.asm</groupId>
+            <artifactId>asm</artifactId>
+            <version>9.9.1</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.ow2.asm</groupId>
+            <artifactId>asm-tree</artifactId>
+            <version>9.9.1</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- the Prometheus loader's core puts its copy on the game's class path -->
+        <dependency>
+            <groupId>ing.prometheusreengineer.minecraft</groupId>
+            <artifactId>minecraft-lib</artifactId>
+            <!-- compile time only: the API patches use; the game runs the core's copy -->
+            <version>1.1.1</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>ing.prometheusreengineer.verity</groupId>
+            <artifactId>verity-api</artifactId>
+            <version>1.3.2</version>
+        </dependency>
+        <!-- PolyPlus is Kotlin; fabric-language-kotlin provides the standard library in game. -->
+        <dependency>
+            <groupId>org.jetbrains.kotlin</groupId>
+            <artifactId>kotlin-stdlib</artifactId>
+            <version>2.5.0</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- Whatever PolyPlus build is in lib/: CI puts the latest release's 1.21.11 jar there. -->
+        <dependency>
+            <groupId>org.polyfrost</groupId>
+            <artifactId>polyplus</artifactId>
+            <version>latest-release</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/polyplus.mock.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.10.3</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- PolyPlus logs through log4j, which the game provides. -->
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-core</artifactId>
+            <version>2.26.1</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+            </resource>
+        </resources>
+
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <archive>
+                        <addMavenDescriptor>false</addMavenDescriptor>
+                        <manifestFile>src/main/resources/META-INF/MANIFEST.MF</manifestFile>
+                    </archive>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.2.5</version>
+                <configuration>
+                    <!-- Nothing a test does may reach the real Prometheus folder. -->
+                    <environmentVariables>
+                        <PROMETHEUS_FOLDER>${project.build.directory}/test-prometheus</PROMETHEUS_FOLDER>
+                    </environmentVariables>
+                    <systemPropertyVariables>
+                        <!-- Every PolyPlus build CI downloaded (one per Minecraft version), for MixinTargetsTest. -->
+                        <prometheus.builds>${project.basedir}/lib/builds</prometheus.builds>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+            <!-- Unit test coverage: target/jacoco.exec, reported to target/site/jacoco (index.html, jacoco.csv).
+                 prepare-agent sets argLine, which surefire picks up. Mixins and verity/ only run in game, so they show
+                 as uncovered here; Verity covers them. CI merges the Linux and Windows runs. -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.14</version>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- verity-api goes into the jar, relocated, so it can't clash with another mod's copy. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.6.0</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <artifactSet>
+                                <includes>
+                                    <include>ing.prometheusreengineer.verity:verity-api</include>
+                                </includes>
+                            </artifactSet>
+                            <relocations>
+                                <relocation>
+                                    <pattern>ing.prometheusreengineer.verity.api</pattern>
+                                    <shadedPattern>ing.prometheusreengineer.minecraft.polyplus.shadow.verity</shadedPattern>
+                                </relocation>
+                            </relocations>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+    <properties>
+        <!-- Java 8's API, not just its bytecode: PolyPlus's 1.8.9 build runs on Java 8. -->
+        <maven.compiler.release>8</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+</project>

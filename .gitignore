@@ -1,0 +1,20 @@
+dependency-reduced-pom.xml
+*.iml
+
+target/
+.idea/
+
+**/.DS_Store
+
+# Nix
+.direnv/
+result
+result-*
+
+# Verity reports
+verity-report/
+# the loader and its folder, for local Verity runs (.github/scripts/verity_profile.sh)
+/loader/
+/loader-src/
+/lib-src/
+/prometheus/
