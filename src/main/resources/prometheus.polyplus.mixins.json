@@ -6,7 +6,8 @@
     "mixins": [
         "org.polyfrost.polyplus.client.cosmetics.MixinCosmeticCatalog",
         "org.polyfrost.polyplus.client.network.http.responses.MixinCosmeticList",
-        "org.polyfrost.polyplus.client.network.http.responses.MixinPlayerCosmetics"
+        "org.polyfrost.polyplus.client.network.http.responses.MixinPlayerCosmetics",
+        "org.polyfrost.polyplus.client.network.websocket.MixinPolyConnection"
     ],
     "injectors": {
         "defaultRequire": 0
