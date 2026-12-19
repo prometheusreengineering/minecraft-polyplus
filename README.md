@@ -26,7 +26,7 @@ That's every version PolyPlus ships, in OneClient or any other launcher.
 ## Features
 
 - **Every cosmetic and emote unlocked**, so you can equip and play anything in PolyPlus's wardrobe.
-- **What you equip is saved**: your outfit, particle color and cosmetic colors stay on this computer across restarts,
+- **What you equip is saved**: your outfit, equipped emote, particle color and cosmetic colors stay on this computer across restarts,
   since PolyPlus's servers only save cosmetics you own.
 - **Safe across PolyPlus updates**: if an update changes something Prometheus hooks into, that part is skipped instead
   of crashing your game.
@@ -49,7 +49,7 @@ To use another folder, set the `PROMETHEUS_FOLDER` environment variable. Inside 
 
 | File                     | What it holds                                                                |
 |:-------------------------|------------------------------------------------------------------------------|
-| `polyplus/equipped.json` | What you equipped: cosmetics per slot, your particle color and cosmetic colors. |
+| `polyplus/equipped.json` | What you equipped: cosmetics per slot, your emote, your particle color and cosmetic colors. |
 | `logs/polyplus.log`      | What Prometheus did, and anything it had to skip. Attach it to bug reports.  |
 
 ## Disclaimer

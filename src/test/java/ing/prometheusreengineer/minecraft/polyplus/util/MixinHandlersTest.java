@@ -159,6 +159,19 @@ class MixinHandlersTest {
         assertEquals(Collections.emptyList(), Problems.all());
     }
 
+    @Test
+    void anEmoteSelectionThatCannotBeSavedIsReportedAndKeptByPolyPlus() throws Exception {
+        // the handlers ask the CosmeticCatalog they're merged into what the player owns; here they aren't merged
+        call(new MixinCosmeticCatalog(), "prometheus$saveEmote", 148, new CallbackInfo("setSelectedEmote", false));
+        CallbackInfoReturnable<Integer> cir = returning("selectedEmoteId", null);
+        call(new MixinCosmeticCatalog(), "prometheus$restoreEmote", cir);
+
+        assertFalse(cir.isCancelled());
+        assertNull(cir.getReturnValue());
+        assertFalse(Saves.hasSelectedEmote());
+        assertEquals(Arrays.asList("CosmeticCatalog.setSelectedEmote", "CosmeticCatalog.selectedEmoteId"), Problems.all());
+    }
+
     // ---- MixinPolyConnection
 
     @Test
