@@ -20,3 +20,5 @@ verity-report/
 /prometheus/
 # fabric-language-kotlin for Ornithe targets (.github/scripts/verity_profile.sh)
 /deps/
+# what OneClient installs, for local Verity runs (.github/scripts/oneclient_mods.py)
+/oneclient/

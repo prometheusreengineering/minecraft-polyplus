@@ -1,21 +1,17 @@
 {
   "name": "prometheus-polyplus",
-  "description": "The Prometheus loader (only stage 0 is installed; .github/scripts/verity_profile.sh points it at the core and this patch) with the latest PolyPlus release on each Minecraft version it ships for on Modrinth (Fabric, and Ornithe 1.8.9, which Verity starts on Java 25 since PolyPlus requires it; Ornithe targets also get fabric-language-kotlin from deps/, which .github/scripts/verity_profile.sh downloads, since it has no Ornithe file on Modrinth, and pylon, which OneConfig and PolyCompose require but don't list on Modrinth), against .github/polyplus-fake on loopback: a made-up account signs in there, and the public catalog comes through it from PolyPlus's real server. polyplus.apiUrl, PolyPlus's own override, points PolyPlus at the fake, and minecraft.api's session, services and profiles hosts (authlib ignores them unless all three are set) and, from 26.3, its discovery host send its Mojang join there too; on Ornithe, whose authlib has no such properties, .github/join-agent (a Java agent) moves the join there. .github/verity/polyplus/privacy.json accepts PolyPlus's terms, which nobody can click in a headless game.",
-  "targets": [
-    { "select": { "modrinth": ["polyplus"] } }
-  ],
+  "description": "Every version the OneClient launcher ships PolyPlus on, each game with what OneClient installs there (.github/scripts/oneclient_mods.py: its enabled bundles' enabled files and their merged overrides, OneConfig, LibJF, Hotwire and the rest), with PolyPlus pinned to the latest release in place of the bundles' copy, and the Prometheus loader (only stage 0 is installed). .github/scripts/verity_profile.sh writes the targets and those mods from the bundles, and points the loader at the core and this patch. The games run against .github/polyplus-fake on loopback: a made-up account signs in there, and the public catalog comes through it from PolyPlus's real server. polyplus.apiUrl, PolyPlus's own override, points PolyPlus at the fake, and minecraft.api's session, services and profiles hosts (authlib ignores them unless all three are set) and, from 26.3, its discovery host send its Mojang join there too; on Ornithe, whose authlib has no such properties, .github/join-agent (a Java agent) moves the join there. .github/verity/polyplus/privacy.json accepts PolyPlus's terms, which nobody can click in a headless game.",
+  "targets": [],
   "mods": [
     { "path": "loader/prometheus-*-minecraft.jar", "match": "always" },
-    { "modrinth": "polyplus" },
-    { "path": "deps/fabric-language-kotlin.jar", "loaders": ["ornithe"] },
-    { "modrinth": "pylon", "loaders": ["ornithe"] },
+    { "modrinth": "polyplus", "dependencies": false },
     { "path": "deps/join-agent.jar", "agent": true, "loaders": ["ornithe"] }
   ],
   "files": [
     { "from": ".github/verity/polyplus", "to": "polyplus" }
   ],
   "jvm": {
-    "memoryMb": 3072,
+    "memoryMb": 4096,
     "args": [
       "-Dpolyplus.apiUrl=http://127.0.0.1:47900",
       "-Dminecraft.api.session.host=http://127.0.0.1:47900",

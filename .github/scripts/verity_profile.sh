@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# Writes the Verity profile a CI job runs: verity.json with PolyPlus pinned to $1, and the Prometheus loader pointed at
-# this checkout's jars. Run from the repository root, with target/ (the patch) and loader/ (stage 0, the core and
-# patches.json, from the build job) already downloaded.
+# Writes the Verity profile a CI job runs: verity.json with a game for every version the OneClient launcher ships, each
+# with the mods and files OneClient installs there (.github/scripts/oneclient_mods.py, into oneclient/), PolyPlus
+# pinned to $1 in place of the bundles' own, and the Prometheus loader pointed at this checkout's jars. Run from the
+# repository root, with target/ (the patch) and loader/ (stage 0, the core and patches.json, from the build job)
+# already downloaded. oneclient/ may hold an earlier run's files (the workflow caches it): only what changed is
+# downloaded.
 #
 # The game only gets stage 0 (verity.json's mods); the core and the patch come from the paths below, as
 # -Dprometheus.core.path and -Dprometheus.patch.minecraft-polyplus.path, and the core reads patches.json from the
@@ -26,15 +29,13 @@ patch="$(ls target/prometheus-*-polyplus.jar)"
 # not ./prometheus, a relative folder the patches move their files out of
 folder=".prometheus"
 
-# PolyPlus, OneConfig and polycompose need fabric-language-kotlin, which has no Ornithe file on Modrinth, so Verity
-# finds none for the 1.8.9 target. Its Fabric jar runs on any version (OneClient installs it there too): verity.json
-# adds it to Ornithe targets from deps/.
+# Every game gets what OneClient installs on its version: its enabled bundles' enabled files, fabric-language-kotlin
+# and pylon on Ornithe included. PolyPlus is the one left out (the profile's own entry).
+py=python3
+if [ "${RUNNER_OS:-}" = Windows ] || ! command -v python3 > /dev/null; then py=python; fi
+"$py" -I .github/scripts/oneclient_mods.py oneclient
+
 mkdir -p deps
-flk="$(curl -fsSL --retry 3 -A "prometheusreengineering/minecraft-polyplus (CI)" \
-  'https://api.modrinth.com/v2/project/fabric-language-kotlin/version?loaders=%5B%22fabric%22%5D' \
-  | jq -c '[.[] | select(.version_type == "release")] | first | .files[] | select(.primary) | {url, sha512: .hashes.sha512}')"
-curl -fsSL --retry 3 "$(jq -r .url <<<"$flk")" -o deps/fabric-language-kotlin.jar
-echo "$(jq -r .sha512 <<<"$flk")  deps/fabric-language-kotlin.jar" | sha512sum -c - > /dev/null
 
 # 1.8.9's authlib has Mojang's session server built in, with no property to move it, so PolyPlus's join would go to
 # Mojang and it would never sign in to the fake. .github/join-agent rewrites that URL to minecraft.api.session.host as
@@ -62,7 +63,13 @@ jq --arg v "$polyplus" \
    --arg core "$root/loader/prometheus-core.jar" \
    --arg patch "$root/$patch" \
    --arg agent "$agent" \
+   --slurpfile oneclient oneclient/oneclient.json \
    '(.mods[] | select(.modrinth == "polyplus")).version = $v
+    | .targets = [$oneclient[0].versions[] | {minecraft, loader, loaderVersion}]
+    | .mods += [$oneclient[0].versions[] | {path: ("oneclient/" + .dir + "/mods/*.jar"), match: "always",
+        minecraft, loaders: [.loader]}]
+    | .files += [$oneclient[0].versions[] | {from: ("oneclient/" + .dir + "/game"), to: ".", minecraft,
+        loaders: [.loader]}]
     | .jvm.args += [
         "-Dprometheus.folder=" + $folder,
         "-Dprometheus.offline=true",
