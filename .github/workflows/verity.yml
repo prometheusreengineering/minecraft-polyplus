@@ -329,6 +329,21 @@ jobs:
         with:
           name: prometheus-loader
           path: loader
+      # What OneClient installs on each version (oneclient_mods.py, through verity_profile.sh), about 1 GB: downloaded
+      # again only when its bundle catalog or the script changes, and then only the files that did.
+      - name: Look up OneClient's bundles
+        id: oneclient
+        shell: bash
+        run: |
+          catalog="$(curl -fsSL --retry 5 --retry-all-errors https://data-v2.polyfrost.org/oneclient/bundles/stable/metadata.json | sha256sum | cut -c1-16)"
+          script="$(tr -d '\r' < .github/scripts/oneclient_mods.py | sha256sum | cut -c1-16)"
+          echo "key=oneclient-$catalog-$script" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: oneclient
+          key: ${{ steps.oneclient.outputs.key }}
+          restore-keys: oneclient-
+          enableCrossOsArchive: true
       # Exact, so every game runs the build the unit tests checked; targets without it are skipped (onlyTargetsWithAllMods).
       - name: Use PolyPlus ${{ needs.build.outputs.polyplus }}
         env:
@@ -366,6 +381,21 @@ jobs:
         with:
           name: prometheus-loader
           path: loader
+      # What OneClient installs on each version (oneclient_mods.py, through verity_profile.sh), about 1 GB: downloaded
+      # again only when its bundle catalog or the script changes, and then only the files that did.
+      - name: Look up OneClient's bundles
+        id: oneclient
+        shell: bash
+        run: |
+          catalog="$(curl -fsSL --retry 5 --retry-all-errors https://data-v2.polyfrost.org/oneclient/bundles/stable/metadata.json | sha256sum | cut -c1-16)"
+          script="$(tr -d '\r' < .github/scripts/oneclient_mods.py | sha256sum | cut -c1-16)"
+          echo "key=oneclient-$catalog-$script" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: oneclient
+          key: ${{ steps.oneclient.outputs.key }}
+          restore-keys: oneclient-
+          enableCrossOsArchive: true
       - name: Use PolyPlus ${{ needs.build.outputs.polyplus }}
         shell: bash
         env:
@@ -404,6 +434,21 @@ jobs:
         with:
           name: jacoco
           path: jacoco
+      # What OneClient installs on each version (oneclient_mods.py, through verity_profile.sh), about 1 GB: downloaded
+      # again only when its bundle catalog or the script changes, and then only the files that did.
+      - name: Look up OneClient's bundles
+        id: oneclient
+        shell: bash
+        run: |
+          catalog="$(curl -fsSL --retry 5 --retry-all-errors https://data-v2.polyfrost.org/oneclient/bundles/stable/metadata.json | sha256sum | cut -c1-16)"
+          script="$(tr -d '\r' < .github/scripts/oneclient_mods.py | sha256sum | cut -c1-16)"
+          echo "key=oneclient-$catalog-$script" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: oneclient
+          key: ${{ steps.oneclient.outputs.key }}
+          restore-keys: oneclient-
+          enableCrossOsArchive: true
       - name: Use PolyPlus ${{ needs.build.outputs.polyplus }}
         shell: bash
         env:
