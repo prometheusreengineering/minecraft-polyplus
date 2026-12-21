@@ -96,17 +96,24 @@ final class GameChecks {
         final UUID player = ClientPlatform.INSTANCE.localPlayerUuid();
         Map<BodySlot, Integer> before = CosmeticCatalog.INSTANCE.getRemoteEquipped(player);
         CosmeticDefinition picked;
-        // PolyPlus's catalog load clears its definitions before it fills them again: an equip in between fails with
-        // "Unknown cosmetic id", as a wardrobe click would. Then wait for the load and try again.
+        // PolyPlus's catalog load clears its definitions before it fills them again: in between there's nothing to
+        // pick, and an equip fails with "Unknown cosmetic id", as a wardrobe click would. Then wait for the load and
+        // try again.
         for (int attempt = 1; ; attempt++) {
             picked = pick(before);
-            if (picked == null) throw new AssertionError("no catalog cosmetic to equip");
-            Throwable failed = equip(picked.getId());
-            if (failed == null) break;
-            if (attempt >= 10 || CosmeticCatalog.INSTANCE.getCosmeticDefinition(picked.getId()) != null) {
+            Throwable failed = null;
+            if (picked != null) {
+                failed = equip(picked.getId());
+                if (failed == null) break;
+                if (CosmeticCatalog.INSTANCE.getCosmeticDefinition(picked.getId()) != null) {
+                    throw new AssertionError("equipping " + picked.getId() + " failed", failed);
+                }
+            }
+            if (attempt >= 20) {
+                if (picked == null) throw new AssertionError("no catalog cosmetic to equip");
                 throw new AssertionError("equipping " + picked.getId() + " failed", failed);
             }
-            sleep();
+            if (!sleep()) throw new AssertionError("interrupted while PolyPlus reloaded its catalog");
         }
         final CosmeticDefinition pick = picked;
         Map<String, Integer> saved = Saves.equipped();
