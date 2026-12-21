@@ -149,14 +149,17 @@ def handler(record, upstream):
 
         def proxy(self):
             request = urllib.request.Request(upstream + self.path, headers={"User-Agent": "polyplus-fake"})
+            # Only the fetch is in the try: a game that quits while waiting closes its socket, and the reply's
+            # write error (WinError 10054 on Windows) is the game's, not PolyPlus's server's.
             try:
                 with urllib.request.urlopen(request, timeout=30) as response:
-                    self.reply(response.status, response.read(), response.headers.get("Content-Type", "application/json"))
+                    status, body, kind = response.status, response.read(), response.headers.get("Content-Type", "application/json")
             except urllib.error.HTTPError as e:
-                self.reply(e.code, e.read(), e.headers.get("Content-Type", "text/plain"))
+                status, body, kind = e.code, e.read(), e.headers.get("Content-Type", "text/plain")
             except (urllib.error.URLError, OSError) as e:
                 record.add(kind="upstream", path=self.path, error=str(e))
-                self.reply(502, b"upstream unreachable", "text/plain")
+                status, body, kind = 502, b"upstream unreachable", "text/plain"
+            self.reply(status, body, kind)
 
         def websocket(self):
             accept = base64.b64encode(hashlib.sha1((self.headers["Sec-WebSocket-Key"] + WS_GUID).encode()).digest()).decode()
