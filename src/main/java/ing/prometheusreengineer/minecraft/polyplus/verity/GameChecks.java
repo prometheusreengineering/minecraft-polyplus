@@ -95,19 +95,20 @@ final class GameChecks {
     private static void equip() {
         final UUID player = ClientPlatform.INSTANCE.localPlayerUuid();
         Map<BodySlot, Integer> before = CosmeticCatalog.INSTANCE.getRemoteEquipped(player);
-        final CosmeticDefinition pick = pick(before);
-        if (pick == null) throw new AssertionError("no catalog cosmetic to equip");
-        try {
-            final Method equip = Suspend.hashed(CosmeticService.class, "equip", "$default");
-            // equip(id, slot = default, colourTicket = default): bits 1 and 2 of the defaults mask
-            Object result = Suspend.run(continuation -> equip.invoke(null, CosmeticService.INSTANCE, pick.getId(), null, 0L, continuation, 6, null), 60);
-            Throwable failed = Suspend.failure(result);
-            if (failed != null) throw new AssertionError("equipping " + pick.getId() + " failed", failed);
-        } catch (AssertionError e) {
-            throw e;
-        } catch (Exception e) {
-            throw new IllegalStateException("equipping " + pick.getId() + " threw", e);
+        CosmeticDefinition picked;
+        // PolyPlus's catalog load clears its definitions before it fills them again: an equip in between fails with
+        // "Unknown cosmetic id", as a wardrobe click would. Then wait for the load and try again.
+        for (int attempt = 1; ; attempt++) {
+            picked = pick(before);
+            if (picked == null) throw new AssertionError("no catalog cosmetic to equip");
+            Throwable failed = equip(picked.getId());
+            if (failed == null) break;
+            if (attempt >= 10 || CosmeticCatalog.INSTANCE.getCosmeticDefinition(picked.getId()) != null) {
+                throw new AssertionError("equipping " + picked.getId() + " failed", failed);
+            }
+            sleep();
         }
+        final CosmeticDefinition pick = picked;
         Map<String, Integer> saved = Saves.equipped();
         if (saved == null || !saved.containsValue(pick.getId())) throw new AssertionError(pick.getId() + " not saved: " + saved);
         boolean shown = await("the equip to show", () -> {
@@ -115,6 +116,17 @@ final class GameChecks {
             return worn != null && worn.containsValue(pick.getId());
         });
         if (!shown) throw new AssertionError(pick.getId() + " saved but not worn: " + CosmeticCatalog.INSTANCE.getRemoteEquipped(player));
+    }
+
+    /** Equips {@code id} through the wardrobe's own call; returns why it failed, or null. */
+    private static Throwable equip(final int id) {
+        try {
+            final Method equip = Suspend.hashed(CosmeticService.class, "equip", "$default");
+            // equip(id, slot = default, colourTicket = default): bits 1 and 2 of the defaults mask
+            return Suspend.failure(Suspend.run(continuation -> equip.invoke(null, CosmeticService.INSTANCE, id, null, 0L, continuation, 6, null), 60));
+        } catch (Exception e) {
+            throw new IllegalStateException("equipping " + id + " threw", e);
+        }
     }
 
     /** A cosmetic whose fit doesn't depend on the skin (no waiting for it to load), with a slot, not worn yet. */
@@ -154,14 +166,20 @@ final class GameChecks {
             } catch (Exception | LinkageError e) {
                 last = e;
             }
-            try {
-                Thread.sleep(500);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                return false;
-            }
+            if (!sleep()) return false;
         }
         Verity.fail("waiting for " + what, last == null ? "timed out" : "timed out, last error: " + last);
         return false;
+    }
+
+    /** Waits half a second; false if interrupted. */
+    private static boolean sleep() {
+        try {
+            Thread.sleep(500);
+            return true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
     }
 }
