@@ -16,6 +16,8 @@ import org.polyfrost.polyplus.client.utils.ClientPlatform;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -78,21 +80,36 @@ final class GameChecks {
             Verity.fail("every catalog emote owned", "not owned: " + missing);
         }
 
-        Verity.test("an equip is saved instead of sent, and shown", GameChecks::equip);
-        Verity.test("an emote plays without the server", () -> {
+        final CosmeticDefinition[] worn = new CosmeticDefinition[1];
+        if (Verity.test("an equip is saved instead of sent, and shown", () -> worn[0] = equip())) {
+            Verity.test("the equip outlasts the server's refresh", () -> refresh(worn[0]));
+            Verity.test("an unequip is saved instead of sent, and shown", () -> unequip(worn[0]));
+        }
+        Verity.test("an emote plays and stops without the server", () -> {
             int emote = Catalog.emoteIds().iterator().next();
             send(new ServerboundPacket.PlayEmote(emote, null, null));
             if (Replies.answered("PlayEmote") == 0) throw new AssertionError("PlayEmote went to the server");
+            send(new ServerboundPacket.StopEmote(null, null));
+            if (Replies.answered("StopEmote") == 0) throw new AssertionError("StopEmote went to the server");
+        });
+        Verity.test("a cosmetic's colors are saved instead of sent", () -> {
+            int cosmetic = Catalog.cosmeticIds().iterator().next();
+            Map<String, Integer> colors = Collections.singletonMap("primary", PARTICLE_COLOR);
+            send(new ServerboundPacket.SetCosmeticColors(cosmetic, colors, true, 1L));
+            Saves.Colors saved = Saves.colors(cosmetic);
+            if (saved == null || !saved.active || !colors.equals(saved.parts)) throw new AssertionError("saved " + saved);
         });
         Verity.test("the particle color is saved instead of sent", () -> {
             send(new ServerboundPacket.SetParticleColor(PARTICLE_COLOR, null));
             Integer saved = Saves.particleColor();
             if (!Saves.hasParticleColor() || saved == null || saved != PARTICLE_COLOR) throw new AssertionError("saved " + saved);
+            send(new ServerboundPacket.SetParticleColor(null, null));
+            if (!Saves.hasParticleColor() || Saves.particleColor() != null) throw new AssertionError("not cleared: " + Saves.particleColor());
         });
     }
 
-    /** Equips, through the wardrobe's own call, a catalog cosmetic the player wasn't wearing. */
-    private static void equip() {
+    /** Equips, through the wardrobe's own call, a catalog cosmetic the player wasn't wearing, and returns it. */
+    private static CosmeticDefinition equip() {
         final UUID player = ClientPlatform.INSTANCE.localPlayerUuid();
         Map<BodySlot, Integer> before = CosmeticCatalog.INSTANCE.getRemoteEquipped(player);
         CosmeticDefinition picked;
@@ -128,6 +145,45 @@ final class GameChecks {
             return worn != null && worn.containsValue(pick.getId());
         });
         if (!shown) throw new AssertionError(pick.getId() + " saved but not worn: " + CosmeticCatalog.INSTANCE.getRemoteEquipped(player));
+        return pick;
+    }
+
+    /** The account wears nothing on the server, which says so when PolyPlus asks again and when it pushes outfits. */
+    private static void refresh(CosmeticDefinition worn) {
+        UUID player = ClientPlatform.INSTANCE.localPlayerUuid();
+        suspend(CosmeticCatalog.INSTANCE, "refreshPlayer");
+        CosmeticCatalog.INSTANCE.applyRemoteEquipped(player, Collections.<BodySlot, Integer>emptyMap());
+        Map<BodySlot, Integer> now = CosmeticCatalog.INSTANCE.getRemoteEquipped(player);
+        if (now == null || !now.containsValue(worn.getId())) throw new AssertionError(worn.getId() + " taken off by the server: " + now);
+    }
+
+    /** Empties the slot {@link #equip()} filled, through the wardrobe's own call. */
+    private static void unequip(CosmeticDefinition worn) {
+        suspend(CosmeticService.INSTANCE, "clearSlot", worn.preferredSlot());
+        Map<String, Integer> saved = Saves.equipped();
+        if (saved == null || saved.containsValue(worn.getId())) throw new AssertionError(worn.getId() + " still saved: " + saved);
+        UUID player = ClientPlatform.INSTANCE.localPlayerUuid();
+        boolean gone = await("the unequip to show", () -> {
+            Map<BodySlot, Integer> now = CosmeticCatalog.INSTANCE.getRemoteEquipped(player);
+            return now == null || !now.containsValue(worn.getId());
+        });
+        if (!gone) throw new AssertionError(worn.getId() + " still worn: " + CosmeticCatalog.INSTANCE.getRemoteEquipped(player));
+    }
+
+    /** Runs one of PolyPlus's suspend functions that return a {@code Result}; it must succeed. */
+    private static void suspend(Object owner, String name, Object... args) {
+        Throwable failed;
+        try {
+            Method method = Suspend.hashed(owner.getClass(), name, "");
+            failed = Suspend.failure(Suspend.run(continuation -> {
+                Object[] all = Arrays.copyOf(args, args.length + 1);
+                all[args.length] = continuation;
+                return method.invoke(owner, all);
+            }, 60));
+        } catch (Exception e) {
+            throw new IllegalStateException(name + " threw", e);
+        }
+        if (failed != null) throw new AssertionError(name + " failed", failed);
     }
 
     /** Equips {@code id} through the wardrobe's own call; returns why it failed, or null. */
