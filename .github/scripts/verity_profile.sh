@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Writes the Verity profile a CI job runs: verity.json with a game for every version the OneClient launcher ships, each
 # with the mods and files OneClient installs there (.github/scripts/oneclient_mods.py, into oneclient/), PolyPlus
-# pinned to $1 in place of the bundles' own, and the Prometheus loader pointed at this checkout's jars. Run from the
+# pinned to the builds in $1 (fetch_polyplus.sh's builds output) in place of the bundles' own, and the Prometheus loader pointed at this checkout's jars. Run from the
 # repository root, with target/ (the patch) and loader/ (stage 0, the core and patches.json, from the build job)
 # already downloaded. oneclient/ may hold an earlier run's files (the workflow caches it): only what changed is
 # downloaded.
@@ -23,6 +23,7 @@
 set -euo pipefail
 
 polyplus="$1"
+[ -n "$polyplus" ] || { echo "::error::No PolyPlus builds given."; exit 1; }
 # a path Java on Windows reads too (D:/a/..., not /d/a/...)
 root="$(cygpath -m "$PWD" 2>/dev/null || pwd)"
 patch="$(ls target/prometheus-*-polyplus.jar)"
@@ -57,14 +58,21 @@ if [ -f jacoco/jacocoagent.jar ]; then
   agent="-javaagent:$root/jacoco/jacocoagent.jar=destfile=$root/coverage/game.exec,append=true,classdumpdir=$root/coverage/classes,inclnolocationclasses=true,includes=ing.prometheusreengineer.minecraft.polyplus.*,excludes=ing.prometheusreengineer.minecraft.polyplus.shadow.*"
 fi
 
-jq --arg v "$polyplus" \
+# Each Minecraft version's PolyPlus build is a Modrinth version of its own, so every game pins its own by id. A game the
+# release has no build for gets a pin nothing matches, and Verity skips it (onlyTargetsWithAllMods), rather than
+# running it with an older release.
+jq --argjson builds "$polyplus" \
    --arg folder "$folder" \
    --arg prepared "$root/prometheus" \
    --arg core "$root/loader/prometheus-core.jar" \
    --arg patch "$root/$patch" \
    --arg agent "$agent" \
    --slurpfile oneclient oneclient/oneclient.json \
-   '(.mods[] | select(.modrinth == "polyplus")).version = $v
+   '.mods = [.mods[] | if .modrinth == "polyplus"
+        then . as $entry | $oneclient[0].versions[] | . as $game | $entry + {minecraft, loaders: [.loader],
+          version: ([$builds[] | select((.minecraft | index($game.minecraft)) and (.loaders | index($game.loader))) | .id][0]
+            // "no build")}
+        else . end]
     | .targets = [$oneclient[0].versions[] | {minecraft, loader, loaderVersion}]
     | .mods += [$oneclient[0].versions[] | {path: ("oneclient/" + .dir + "/mods/*.jar"), match: "always",
         minecraft, loaders: [.loader]}]

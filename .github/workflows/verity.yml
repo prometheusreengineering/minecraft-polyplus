@@ -82,6 +82,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       polyplus: ${{ steps.polyplus.outputs.version }}
+      builds: ${{ steps.polyplus.outputs.builds }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -339,7 +340,7 @@ jobs:
       # Exact, so every game runs the build the unit tests checked; targets without it are skipped (onlyTargetsWithAllMods).
       - name: Use PolyPlus ${{ needs.build.outputs.polyplus }}
         env:
-          POLYPLUS: ${{ needs.build.outputs.polyplus }}
+          POLYPLUS: ${{ needs.build.outputs.builds }}
         run: .github/scripts/verity_profile.sh "$POLYPLUS"
       - id: plan
         uses: prometheusreengineering/verity@v2
@@ -391,7 +392,7 @@ jobs:
       - name: Use PolyPlus ${{ needs.build.outputs.polyplus }}
         shell: bash
         env:
-          POLYPLUS: ${{ needs.build.outputs.polyplus }}
+          POLYPLUS: ${{ needs.build.outputs.builds }}
         run: .github/scripts/verity_profile.sh "$POLYPLUS"
       - uses: prometheusreengineering/verity@v2
         with:
@@ -444,7 +445,7 @@ jobs:
       - name: Use PolyPlus ${{ needs.build.outputs.polyplus }}
         shell: bash
         env:
-          POLYPLUS: ${{ needs.build.outputs.polyplus }}
+          POLYPLUS: ${{ needs.build.outputs.builds }}
         run: .github/scripts/verity_profile.sh "$POLYPLUS"
       # It has to outlive this step; the runner ends it with the job. On Windows the runner also ends every process a
       # step started (a job object) when the step ends, so there it's started through WMI, outside that job. A WMI
