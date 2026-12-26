@@ -19,7 +19,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 import static ing.prometheusreengineer.minecraft.polyplus.util.CatalogTest.group;
 import static ing.prometheusreengineer.minecraft.polyplus.util.CatalogTest.variant;
@@ -96,5 +98,24 @@ class LegacyCosmeticsTest {
         assertEquals(1, LegacyCosmetics.groups().size());
         assertEquals(9, LegacyCosmetics.groups().get(0).getId());
         assertArrayEquals(list, Files.readAllBytes(file));
+    }
+
+    @Test
+    void nothingRunsInTheBackgroundWhileTheGameStarts() {
+        LegacyCosmetics.pending = null; // another test may have started the patch
+        Set<Thread> before = downloads();
+        try {
+            LegacyCosmetics.update();
+            LegacyCosmetics.start();
+            assertTrue(before.containsAll(downloads()), "neither update before start nor start itself downloads");
+            assertNotNull(LegacyCosmetics.pending, "the download waits for update");
+        } finally {
+            LegacyCosmetics.pending = null;
+        }
+    }
+
+    private static Set<Thread> downloads() {
+        return Thread.getAllStackTraces().keySet().stream()
+                .filter(t -> t.getName().equals("Prometheus - PolyPlus legacy cosmetics")).collect(Collectors.toSet());
     }
 }

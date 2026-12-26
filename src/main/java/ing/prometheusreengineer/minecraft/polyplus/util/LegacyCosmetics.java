@@ -38,13 +38,25 @@ public final class LegacyCosmetics {
 
     private LegacyCosmetics() {}
 
-    /** Reads the last copy, then downloads the current one, both in the background. */
-    public static void start() {
+    /** Where {@link #update} saves the list, from {@link #start} until then. */
+    static Path pending;
+
+    /** Reads the last copy downloaded. */
+    public static synchronized void start() {
         Path file = OS.getConfigFolder().resolve("polyplus").resolve("cosmetics.json");
-        Thread thread = new Thread(() -> {
-            load(file);
-            download(DOWNLOAD_URL, file);
-        }, "Prometheus - PolyPlus legacy cosmetics");
+        load(file);
+        pending = file;
+    }
+
+    /**
+     * Downloads the current list, in the background; only the first call after {@link #start} does. For when the game
+     * is up: while it starts, a second thread loading classes breaks Mixin, which then loses those classes for good.
+     */
+    public static synchronized void update() {
+        Path file = pending;
+        if (file == null) return;
+        pending = null;
+        Thread thread = new Thread(() -> download(DOWNLOAD_URL, file), "Prometheus - PolyPlus legacy cosmetics");
         thread.setDaemon(true);
         thread.start();
     }
