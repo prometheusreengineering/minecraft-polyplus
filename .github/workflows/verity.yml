@@ -108,7 +108,7 @@ jobs:
           if-no-files-found: warn
       # The games' agent, and the CLI that makes the coverage report.
       # Cached by version: Maven Central sometimes answers 404 or 429 to CI.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: jacoco
         with:
           path: jacoco/
@@ -168,14 +168,6 @@ jobs:
           name: prometheus-loader
           path: loader/
           if-no-files-found: error
-      # So the Windows unit tests run against the same PolyPlus builds (lib/ is their common folder, kept below it).
-      - uses: actions/upload-artifact@v7
-        with:
-          name: polyplus-mock
-          path: |
-            lib/polyplus.mock.jar
-            lib/builds/*.jar
-          if-no-files-found: error
       # What the coverage job reports the unit tests against. The games ran the shipped jar's classes instead.
       - uses: actions/upload-artifact@v7
         with:
@@ -188,7 +180,8 @@ jobs:
   # the Windows branches only run there.
   windows-tests:
     name: Unit tests (Windows)
-    needs: build
+    needs: duplicates
+    if: ${{ needs.duplicates.outputs.skip != 'true' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -199,10 +192,9 @@ jobs:
           distribution: temurin
           java-version: "25"
           cache: maven
-      - uses: actions/download-artifact@v8
-        with:
-          name: polyplus-mock
-          path: lib
+      - name: Fetch the latest PolyPlus (compile-time only)
+        shell: bash
+        run: .github/scripts/fetch_polyplus.sh lib
       - name: Unit test
         run: mvn -B test
       - uses: actions/upload-artifact@v7
@@ -338,7 +330,7 @@ jobs:
           catalog="$(curl -fsSL --retry 5 --retry-all-errors https://data-v2.polyfrost.org/oneclient/bundles/stable/metadata.json | sha256sum | cut -c1-16)"
           script="$(tr -d '\r' < .github/scripts/oneclient_mods.py | sha256sum | cut -c1-16)"
           echo "key=oneclient-$catalog-$script" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: oneclient
           key: ${{ steps.oneclient.outputs.key }}
@@ -350,7 +342,7 @@ jobs:
           POLYPLUS: ${{ needs.build.outputs.polyplus }}
         run: .github/scripts/verity_profile.sh "$POLYPLUS"
       - id: plan
-        uses: prometheusreengineering/verity@v1
+        uses: prometheusreengineering/verity@v2
         with:
           mode: plan
           profile: verity.json
@@ -390,7 +382,7 @@ jobs:
           catalog="$(curl -fsSL --retry 5 --retry-all-errors https://data-v2.polyfrost.org/oneclient/bundles/stable/metadata.json | sha256sum | cut -c1-16)"
           script="$(tr -d '\r' < .github/scripts/oneclient_mods.py | sha256sum | cut -c1-16)"
           echo "key=oneclient-$catalog-$script" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: oneclient
           key: ${{ steps.oneclient.outputs.key }}
@@ -401,7 +393,7 @@ jobs:
         env:
           POLYPLUS: ${{ needs.build.outputs.polyplus }}
         run: .github/scripts/verity_profile.sh "$POLYPLUS"
-      - uses: prometheusreengineering/verity@v1
+      - uses: prometheusreengineering/verity@v2
         with:
           profile: verity.json
           job: ${{ toJSON(matrix) }}
@@ -443,7 +435,7 @@ jobs:
           catalog="$(curl -fsSL --retry 5 --retry-all-errors https://data-v2.polyfrost.org/oneclient/bundles/stable/metadata.json | sha256sum | cut -c1-16)"
           script="$(tr -d '\r' < .github/scripts/oneclient_mods.py | sha256sum | cut -c1-16)"
           echo "key=oneclient-$catalog-$script" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: oneclient
           key: ${{ steps.oneclient.outputs.key }}
@@ -482,7 +474,7 @@ jobs:
           catch { Get-Content fake/fake.log, fake/fake.err -ErrorAction SilentlyContinue; Write-Error 'the fake stopped with its step'; exit 1 }
       - name: Run Verity
         id: verity
-        uses: prometheusreengineering/verity@v1
+        uses: prometheusreengineering/verity@v2
         with:
           profile: verity.json
           job: ${{ toJSON(matrix) }}
