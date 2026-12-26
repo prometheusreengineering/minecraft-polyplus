@@ -96,10 +96,12 @@ final class GameChecks {
         final UUID player = ClientPlatform.INSTANCE.localPlayerUuid();
         Map<BodySlot, Integer> before = CosmeticCatalog.INSTANCE.getRemoteEquipped(player);
         CosmeticDefinition picked;
-        // PolyPlus's catalog load clears its definitions before it fills them again: in between there's nothing to
-        // pick, and an equip fails with "Unknown cosmetic id", as a wardrobe click would. Then wait for the load and
-        // try again.
-        for (int attempt = 1; ; attempt++) {
+        // PolyPlus's refresh (PolyPlusClient.refresh, which its settings start) clears its definitions, reconnects its
+        // websocket and peer-to-peer sessions, and only then loads the catalog again, over 10 seconds later on a slow
+        // runner. In between there's nothing to pick, and an equip fails with "Unknown cosmetic id", as a wardrobe
+        // click would. Then wait for the load and try again.
+        long deadline = System.nanoTime() + TIMEOUT_NANOS;
+        while (true) {
             picked = pick(before);
             Throwable failed = null;
             if (picked != null) {
@@ -109,8 +111,11 @@ final class GameChecks {
                     throw new AssertionError("equipping " + picked.getId() + " failed", failed);
                 }
             }
-            if (attempt >= 20) {
-                if (picked == null) throw new AssertionError("no catalog cosmetic to equip");
+            if (System.nanoTime() >= deadline) {
+                if (picked == null) {
+                    throw new AssertionError("no catalog cosmetic to equip (PolyPlus has "
+                            + CosmeticCatalog.INSTANCE.allDefinitions().size() + " definitions, worn: " + before + ")");
+                }
                 throw new AssertionError("equipping " + picked.getId() + " failed", failed);
             }
             if (!sleep()) throw new AssertionError("interrupted while PolyPlus reloaded its catalog");
