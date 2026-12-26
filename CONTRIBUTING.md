@@ -25,8 +25,9 @@ mvn -B package
 `target/site/jacoco`. Among the tests, `MixinTargetsTest` checks every mixin target against each build's bytecode.
 
 On every pull request, CI also starts the patch in game, with the latest PolyPlus, on every Minecraft version it ships
-for on Fabric, on Linux and Windows ([Verity](https://github.com/prometheusreengineering/verity)). Nothing signs in to
-Polyfrost: a small fake server signs in a made-up account and passes the public catalog through, so pull requests from
+for on Fabric, on Linux and Windows ([Verity](https://github.com/prometheusreengineering/verity)). The games play
+signed in to a recorded session of PolyPlus's real server
+([minecraft-polyplus-data](https://github.com/prometheusreengineering/minecraft-polyplus-data)), so pull requests from
 forks run it too. The Tests, Games and Coverage checks on the pull request show the results, and the Coverage check
 marks the lines your change added that nothing ran.
 

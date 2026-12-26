@@ -4,11 +4,11 @@ name: Verity
 # headless on Linux and Windows, with Verity, and checks in game that the patch works (verity/VerityChecks.java,
 # verity/GameChecks.java).
 #
-# No real account signs in. Each test job runs .github/polyplus-fake on loopback, which signs a made-up account in and
-# passes PolyPlus's public catalog through from its real server (the catalog needs no sign-in), so every game checks
-# against the live catalog. After the games, the fake's record must show that nothing the patch answers itself (an
-# equip, an emote, a color) reached it. So this workflow needs no account, no token and no environment, and pull
-# requests, forks included, need no approval beyond GitHub's own for first-time contributors.
+# Every game plays signed in, to a recording of the real one: minecraft-polyplus-data signs plain PolyPlus in with a test
+# account a few times a day, and publishes what PolyPlus's server sent, without the account's own data. Each test job
+# replays it on loopback, and fails if anything the patch answers itself (an equip, an emote, a color) reached it. So
+# this workflow needs no account, no token and no environment, and pull requests, forks included, need no approval
+# beyond GitHub's own for first-time contributors.
 #
 # Unit tests run in the build (Linux) and in their own job on Windows; every game runs with the JaCoCo agent. The
 # coverage job merges them all into one report. Results reach the pull request through pr-report.yml, which posts the
@@ -52,8 +52,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # Where the fake listens; verity.json points PolyPlus and Mojang's session join at it.
-  FAKE_PORT: "47900"
   # The Prometheus loader the games start with (the patch has no entry points of its own): its latest release, which
   # is what players run, since the core asks GitHub for it on every launch. A manual run can build it from a
   # prometheus-minecraft ref instead, to try a loader change before it's released.
@@ -169,6 +167,17 @@ jobs:
           name: prometheus-loader
           path: loader/
           if-no-files-found: error
+      # Once per run, so every game replays the same session. An old snapshot still works: a failing record job doesn't
+      # fail every pull request.
+      - uses: prometheusreengineering/.github/ci@v1
+      - name: Fetch the recorded session
+        run: python3 -I "$PROMETHEUS_CI/recording.py" fetch prometheusreengineering/minecraft-polyplus-data replay
+      - uses: actions/upload-artifact@v7
+        with:
+          name: replay
+          path: replay/
+          if-no-files-found: error
+          retention-days: 7
       # What the coverage job reports the Linux unit tests against. The games ran the shipped jar's classes instead.
       - uses: actions/upload-artifact@v7
         with:
@@ -455,56 +464,28 @@ jobs:
         env:
           POLYPLUS: ${{ needs.build.outputs.builds }}
         run: .github/scripts/verity_profile.sh "$POLYPLUS"
-      # It has to outlive this step; the runner ends it with the job. On Windows the runner also ends every process a
-      # step started (a job object) when the step ends, so there it's started through WMI, outside that job. A WMI
-      # process gets the machine's environment, not the step's, hence python's full path.
-      - name: Start the fake PolyPlus server
-        shell: pwsh
+      # polyplus-replay is Java 25.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: actions/download-artifact@v8
+        with:
+          name: replay
+          path: replay
+      # On 127.0.0.1:47900, where verity.json points PolyPlus.
+      - name: Start the recorded PolyPlus server
+        shell: bash
         run: |
-          New-Item -ItemType Directory -Force fake | Out-Null
-          if ($IsWindows) {
-            $python = (Get-Command python).Source
-            $cmd = "cmd /c `"`"$python`" -I .github\polyplus-fake\polyplus_fake.py serve $env:FAKE_PORT fake\record.jsonl > fake\fake.log 2>&1`""
-            $r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $cmd; CurrentDirectory = $PWD.Path }
-            if ($r.ReturnValue -ne 0) { Write-Error "Win32_Process.Create returned $($r.ReturnValue)"; exit 1 }
-          } else {
-            Start-Process -FilePath python3 -ArgumentList '-I', '.github/polyplus-fake/polyplus_fake.py', 'serve', $env:FAKE_PORT, 'fake/record.jsonl' `
-              -RedirectStandardOutput fake/fake.log -RedirectStandardError fake/fake.err
-          }
-          foreach ($i in 1..60) {
-            try { [System.Net.Sockets.TcpClient]::new('127.0.0.1', [int]$env:FAKE_PORT).Dispose(); Get-Content fake/fake.log; exit 0 } catch { Start-Sleep 1 }
-          }
-          Get-Content fake/fake.log, fake/fake.err -ErrorAction SilentlyContinue
-          Write-Error 'the fake did not start'
-      - name: Check the fake outlived its step
-        shell: pwsh
-        run: |
-          try { [System.Net.Sockets.TcpClient]::new('127.0.0.1', [int]$env:FAKE_PORT).Dispose() }
-          catch { Get-Content fake/fake.log, fake/fake.err -ErrorAction SilentlyContinue; Write-Error 'the fake stopped with its step'; exit 1 }
+          py=python3; [ "$RUNNER_OS" = Windows ] && py=python
+          "$py" -I "$PROMETHEUS_CI/recording.py" start replay --jar polyplus-replay.jar --ready 47900 -- \
+            serve --recording replay/published.jsonl --unanswered replay/unanswered.txt --changes replay/changes.txt
       - name: Run Verity
         id: verity
         uses: prometheusreengineering/verity@v2
         with:
           profile: verity.json
           job: ${{ toJSON(matrix) }}
-      # The server's side, which the in-game checks can't see: nothing the patch answers may reach it, and the games
-      # must have signed in and got the catalog.
-      - name: What reached the fake
-        if: always() && steps.verity.outcome != 'skipped'
-        shell: bash
-        run: |
-          py=python3; [ "$RUNNER_OS" = Windows ] && py=python
-          status=0
-          "$py" -I .github/polyplus-fake/polyplus_fake.py check fake/record.jsonl > fake/check.txt 2>&1 || status=$?
-          cat fake/check.txt
-          { echo "### What reached the fake"; echo '```'; grep -v '^::error::' fake/check.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          exit "$status"
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: fake-${{ strategy.job-index }}-${{ runner.os }}
-          path: fake/
-          if-no-files-found: warn
       # The checks as test cases, and the games' coverage. pr-report.yml reads the OS from the name's last part.
       - name: Collect the results
         if: always()
@@ -527,3 +508,11 @@ jobs:
           name: games-${{ strategy.job-index }}-${{ runner.os }}
           path: games/
           if-no-files-found: warn
+      # Fails the job if a change to the account got past the patch.
+      - name: Stop the replay
+        if: always()
+        shell: bash
+        run: |
+          py=python3; [ "$RUNNER_OS" = Windows ] && py=python
+          "$py" -I "$PROMETHEUS_CI/recording.py" finish replay --unanswered replay/unanswered.txt \
+            --changes replay/changes.txt
