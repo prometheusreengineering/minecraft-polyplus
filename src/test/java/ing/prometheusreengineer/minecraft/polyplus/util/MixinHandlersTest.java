@@ -122,6 +122,20 @@ class MixinHandlersTest {
         assertEquals(Collections.emptyList(), Problems.all());
     }
 
+    @Test
+    void ownershipThatCannotBeReadIsReportedAndLeftAlone() throws Exception {
+        Catalog.remember(Arrays.asList(group(1, false, CosmeticType.Hat, variant(1, "Hat")),
+                group(148, false, CosmeticType.Emote, variant(148, "Wave"))));
+        CallbackInfoReturnable<List<CosmeticGroupResponse>> owned = returning("getOwned", null);
+        call(new MixinPlayerCosmetics(), "prometheus$owned", owned);
+        CallbackInfoReturnable<List<EmoteDefinition>> emotes = returning("getEmotes", null);
+        call(new MixinPlayerCosmetics(), "prometheus$emotes", emotes);
+
+        assertNull(owned.getReturnValue());
+        assertNull(emotes.getReturnValue());
+        assertEquals(Arrays.asList("PlayerCosmetics.getOwned", "PlayerCosmetics.getEmotes"), Problems.all());
+    }
+
     // ---- MixinCosmeticCatalog
 
     @Test
@@ -157,6 +171,16 @@ class MixinHandlersTest {
         call(new MixinCosmeticCatalog(), "prometheus$keepSaved", UUID.randomUUID(), Collections.singletonMap(BodySlot.Hat, 1), ci);
         assertFalse(ci.isCancelled());
         assertEquals(Collections.emptyList(), Problems.all());
+    }
+
+    @Test
+    void anOutfitThatCannotBeKeptIsReportedAndTheServersApplied() throws Exception {
+        Saves.equip(saved("Hat", 12), nothing());
+        CallbackInfo ci = new CallbackInfo("applyRemoteEquipped", true);
+        // telling the local player apart needs a running game
+        call(new MixinCosmeticCatalog(), "prometheus$keepSaved", UUID.randomUUID(), Collections.singletonMap(BodySlot.Hat, 1), ci);
+        assertFalse(ci.isCancelled());
+        assertEquals(Collections.singletonList("CosmeticCatalog.applyRemoteEquipped"), Problems.all());
     }
 
     // ---- MixinPolyConnection
