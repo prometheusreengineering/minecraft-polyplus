@@ -38,14 +38,6 @@ if [ "${RUNNER_OS:-}" = Windows ] || ! command -v python3 > /dev/null; then py=p
 
 mkdir -p deps
 
-# 1.8.9's authlib has Mojang's session server built in, with no property to move it, so PolyPlus's join would go to
-# Mojang and it would never sign in to the fake. .github/join-agent rewrites that URL to minecraft.api.session.host as
-# authlib loads; verity.json adds it to Ornithe targets. The runner's own JDK builds it.
-rm -rf deps/join-agent && mkdir -p deps/join-agent
-javac --release 8 -Xlint:-options -d deps/join-agent .github/join-agent/JoinAgent.java
-printf 'Premain-Class: JoinAgent\n' > deps/join-agent.mf
-jar cfm deps/join-agent.jar deps/join-agent.mf -C deps/join-agent .
-
 mkdir -p prometheus/cache
 jq --slurpfile entry .github/verity/patch.json \
   'if any(.[]; .repositoryName == $entry[0].repositoryName) then . else . + $entry end' \

@@ -2,6 +2,7 @@ package ing.prometheusreengineer.minecraft.polyplus.mixin.org.polyfrost.polyplus
 
 import ing.prometheusreengineer.minecraft.polyplus.Problems;
 import ing.prometheusreengineer.minecraft.polyplus.util.Catalog;
+import ing.prometheusreengineer.minecraft.polyplus.util.LegacyCosmetics;
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticGroupResponse;
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticList;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,6 +22,7 @@ public class MixinCosmeticList {
     private void prometheus$remember(CallbackInfoReturnable<List<CosmeticGroupResponse>> cir) {
         try {
             Catalog.remember(cir.getReturnValue());
+            LegacyCosmetics.update();
         } catch (RuntimeException | LinkageError e) {
             Problems.report("CosmeticList.getContents", e);
         }

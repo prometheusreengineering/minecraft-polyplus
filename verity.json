@@ -1,11 +1,10 @@
 {
   "name": "prometheus-polyplus",
-  "description": "Every version the OneClient launcher ships PolyPlus on, each game with what OneClient installs there (.github/scripts/oneclient_mods.py: its enabled bundles' enabled files and their merged overrides, OneConfig, LibJF, Hotwire and the rest), with PolyPlus pinned to the latest release in place of the bundles' copy, and the Prometheus loader (only stage 0 is installed). .github/scripts/verity_profile.sh writes the targets and those mods from the bundles, and points the loader at the core and this patch. The games run against .github/polyplus-fake on loopback: a made-up account signs in there, and the public catalog comes through it from PolyPlus's real server. polyplus.apiUrl, PolyPlus's own override, points PolyPlus at the fake, and minecraft.api's session, services and profiles hosts (authlib ignores them unless all three are set) and, from 26.3, its discovery host send its Mojang join there too; on Ornithe, whose authlib has no such properties, .github/join-agent (a Java agent) moves the join there. .github/verity/polyplus/privacy.json accepts PolyPlus's terms, which nobody can click in a headless game.",
+  "description": "Every version the OneClient launcher ships PolyPlus on, each game with what OneClient installs there (.github/scripts/oneclient_mods.py: its enabled bundles' enabled files and their merged overrides, OneConfig, LibJF, Hotwire and the rest), with PolyPlus pinned to the latest release in place of the bundles' copy, and the Prometheus loader (only stage 0 is installed). .github/scripts/verity_profile.sh writes the targets and those mods from the bundles, and points the loader at the core and this patch. The games run against minecraft-polyplus-data's recording of a signed-in session, which polyplus-replay plays back on loopback: polyplus.apiUrl, PolyPlus's own override, points PolyPlus there, and --proxyHost, Minecraft's own argument for its calls to Mojang, names a port nothing listens on: Mojang would refuse the offline player, while PolyPlus signs in without Mojang when it can't be reached. .github/verity/polyplus/privacy.json accepts PolyPlus's terms, which nobody can click in a headless game.",
   "targets": [],
   "mods": [
     { "path": "loader/prometheus-*-minecraft.jar", "match": "always" },
-    { "modrinth": "polyplus", "dependencies": false },
-    { "path": "deps/join-agent.jar", "agent": true, "loaders": ["ornithe"] }
+    { "modrinth": "polyplus", "dependencies": false }
   ],
   "files": [
     { "from": ".github/verity/polyplus", "to": "polyplus" }
@@ -14,13 +13,12 @@
     "memoryMb": 4096,
     "args": [
       "-Dpolyplus.apiUrl=http://127.0.0.1:47900",
-      "-Dminecraft.api.session.host=http://127.0.0.1:47900",
-      "-Dminecraft.api.services.host=http://127.0.0.1:47900",
-      "-Dminecraft.api.profiles.host=http://127.0.0.1:47900",
-      "-Dminecraft.api.discovery.host=http://127.0.0.1:47900/discovery",
       "-XX:TieredStopAtLevel=1",
       "-XX:+UseSerialGC"
     ]
+  },
+  "game": {
+    "args": ["--proxyHost", "127.0.0.1", "--proxyPort", "1"]
   },
   "display": { "mode": "headless" },
   "run": { "onlyTargetsWithAllMods": true, "assets": "none" },

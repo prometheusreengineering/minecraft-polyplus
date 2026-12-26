@@ -44,30 +44,29 @@ public final class Catalog {
     }
 
     /**
-     * The player's owned cosmetic groups with every catalog cosmetic added, the server's own groups first. Emotes have
-     * their own list ({@link #withEveryEmote}), and types this PolyPlus doesn't know it drops anyway.
+     * The player's owned cosmetic groups with every catalog cosmetic added, and those the catalog no longer lists, the
+     * server's own groups first. Emotes have their own list ({@link #withEveryEmote}), and types this PolyPlus doesn't
+     * know it drops anyway.
      */
     public static synchronized @NotNull List<CosmeticGroupResponse> withEveryCosmetic(@NotNull List<CosmeticGroupResponse> owned) {
-        List<CosmeticGroupResponse> all = new ArrayList<>(owned);
-        Set<String> have = new HashSet<>();
-        for (CosmeticGroupResponse group : owned) have.add(key(group));
-        int added = 0;
-        for (CosmeticGroupResponse group : groups.values()) {
-            if (isEmote(group) || isUnknown(group) || !have.add(key(group))) continue;
-            all.add(group);
-            added++;
+        Map<String, CosmeticGroupResponse> all = new LinkedHashMap<>();
+        for (CosmeticGroupResponse group : owned) all.put(key(group), group);
+        for (CosmeticGroupResponse group : everListed()) {
+            if (isEmote(group) || isUnknown(group)) continue;
+            CosmeticGroupResponse have = all.get(key(group));
+            all.put(key(group), have == null ? group : withVariantsOf(have, group));
         }
-        Logs.UNLOCK.info("player cosmetics: owns %d groups (%d unlocked)", all.size(), added);
-        return Collections.unmodifiableList(all);
+        Logs.UNLOCK.info("player cosmetics: owns %d groups (%d unlocked)", all.size(), all.size() - owned.size());
+        return Collections.unmodifiableList(new ArrayList<>(all.values()));
     }
 
-    /** The player's owned emotes with every catalog emote added, the server's own first. */
+    /** The player's owned emotes with every other emote added, the server's own first. */
     public static synchronized @NotNull List<EmoteDefinition> withEveryEmote(@NotNull List<EmoteDefinition> owned) {
         List<EmoteDefinition> all = new ArrayList<>(owned);
         Set<Integer> have = new HashSet<>();
         for (EmoteDefinition emote : owned) have.add(emote.getId());
         int added = 0;
-        for (CosmeticGroupResponse group : groups.values()) {
+        for (CosmeticGroupResponse group : everListed()) {
             if (!isEmote(group)) continue;
             for (CosmeticVariant variant : group.getVariants()) {
                 if (!have.add(variant.getId())) continue;
@@ -77,6 +76,25 @@ public final class Catalog {
         }
         Logs.UNLOCK.info("player emotes: owns %d (%d unlocked)", all.size(), added);
         return Collections.unmodifiableList(all);
+    }
+
+    /** The catalog's groups, then the ones it listed once: what the catalog says now comes first. */
+    private static List<CosmeticGroupResponse> everListed() {
+        List<CosmeticGroupResponse> all = groups();
+        all.addAll(LegacyCosmetics.groups());
+        return all;
+    }
+
+    /** {@code group} with the variants only {@code other} has added. */
+    private static CosmeticGroupResponse withVariantsOf(CosmeticGroupResponse group, CosmeticGroupResponse other) {
+        Set<Integer> have = new HashSet<>();
+        for (CosmeticVariant variant : group.getVariants()) have.add(variant.getId());
+        List<CosmeticVariant> variants = new ArrayList<>(group.getVariants());
+        for (CosmeticVariant variant : other.getVariants()) {
+            if (have.add(variant.getId())) variants.add(variant);
+        }
+        if (variants.size() == group.getVariants().size()) return group;
+        return new CosmeticGroupResponse(group.getId(), group.getGrouped(), group.getType(), group.getName(), group.getAllowedSlots(), variants);
     }
 
     /** Every cosmetic variant id in the catalog, emotes excluded. */
@@ -114,5 +132,6 @@ public final class Catalog {
     /** Forgets every group; tests only. */
     static synchronized void clear() {
         groups.clear();
+        LegacyCosmetics.clear();
     }
 }

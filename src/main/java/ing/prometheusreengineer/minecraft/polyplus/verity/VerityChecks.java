@@ -33,12 +33,11 @@ import java.util.Set;
  *
  * <p>These prove that every mixin in {@value #MIXIN_CONFIG} was applied to this PolyPlus build: each target class is
  * loaded (which applies our mixins) and must then carry methods merged from our mixin. {@link GameChecks} then checks
- * the unlock itself, against the CI's fake PolyPlus server ({@code .github/polyplus-fake}), which signs a made-up
- * account in and passes the public catalog through from PolyPlus's real one.
+ * the unlock itself, against a recorded session of PolyPlus's real server (minecraft-polyplus-data).
  */
 public final class VerityChecks {
     static final String MIXIN_CONFIG = "prometheus.polyplus.mixins.json";
-    /** Set by verity.json: the fake server's address, PolyPlus's own override of its API URL. */
+    /** Set by verity.json: the replay's address, PolyPlus's own override of its API URL. */
     static final String API_PROPERTY = "polyplus.apiUrl";
     private static final String MIXIN_MERGED = "org.spongepowered.asm.mixin.transformer.meta.MixinMerged";
     private static final String MIXIN_DESC = "Lorg/spongepowered/asm/mixin/Mixin;";
@@ -57,7 +56,7 @@ public final class VerityChecks {
         final String api = System.getProperty(API_PROPERTY);
         boolean online = api != null;
         if (online) {
-            Verity.test("PolyPlus points at the fake server " + api, new Runnable() {
+            Verity.test("PolyPlus points at the recorded server " + api, new Runnable() {
                 @Override
                 public void run() {
                     String url = BackendUrl.PRODUCTION.getUrl();

@@ -57,6 +57,16 @@ class CatalogTest {
     }
 
     @Test
+    void aPartlyOwnedGroupGetsItsOtherVariants() {
+        Catalog.remember(Collections.singletonList(group(22, true, CosmeticType.Cape, variant(23, "Pride"), variant(24, "Aroace"))));
+
+        List<CosmeticGroupResponse> all = Catalog.withEveryCosmetic(Collections.singletonList(group(22, true, CosmeticType.Cape, variant(24, "Aroace"))));
+
+        assertEquals(1, all.size());
+        assertEquals(Arrays.asList(variant(24, "Aroace"), variant(23, "Pride")), all.get(0).getVariants());
+    }
+
+    @Test
     void aGroupAndASingleCosmeticWithTheSameIdAreDifferent() {
         Catalog.remember(Arrays.asList(group(5, true, CosmeticType.Wings, variant(6, "A")), group(5, false, CosmeticType.Hat, variant(5, "B"))));
         assertEquals(Arrays.asList(5, 5), ids(Catalog.withEveryCosmetic(Collections.<CosmeticGroupResponse>emptyList())));

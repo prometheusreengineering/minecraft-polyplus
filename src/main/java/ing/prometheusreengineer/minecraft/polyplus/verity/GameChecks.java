@@ -26,12 +26,12 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 /**
- * The unlock, checked in game against the fake server, on a thread of its own: PolyPlus loads the public catalog and
+ * The unlock, checked in game against a recorded session, on a thread of its own: PolyPlus loads the public catalog and
  * signs in in the background. Each phase waits for PolyPlus to get there, then checks through PolyPlus's own entry
  * points (the wardrobe's {@code CosmeticService}, the websocket's {@code PolyConnection}), so the whole path from
  * button to save runs. Nothing is restored afterwards: Verity's game and Prometheus folders are thrown away.
  * <p>
- * That nothing reached the server is checked outside the game, from the fake's record (verity.yml).
+ * That nothing reached the server is checked outside the game, from what reached the replay (verity.yml).
  */
 final class GameChecks {
     private static final long TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(Integer.getInteger("prometheus.verity.timeout", 240));
@@ -62,7 +62,7 @@ final class GameChecks {
     private static void runChecks() throws Exception {
         final CosmeticCatalog catalog = CosmeticCatalog.INSTANCE;
         if (!await("the public catalog", () -> !Catalog.cosmeticIds().isEmpty() && !Catalog.emoteIds().isEmpty())) return;
-        Verity.pass("the public catalog loaded through the fake (" + Catalog.groups().size() + " groups)");
+        Verity.pass("the recorded catalog loaded (" + Catalog.groups().size() + " groups)");
 
         if (!await("the player's cosmetics", () -> catalog.ownedCosmeticIds().containsAll(Catalog.cosmeticIds()))) {
             Set<Integer> missing = new HashSet<>(Catalog.cosmeticIds());
