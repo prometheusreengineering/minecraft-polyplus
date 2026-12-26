@@ -24,8 +24,8 @@ mvn -B package
 `mvn package` builds `target/prometheus-*-polyplus.jar`, runs the unit tests, and writes a coverage report to
 `target/site/jacoco`. Among the tests, `MixinTargetsTest` checks every mixin target against each build's bytecode.
 
-On every pull request, CI also starts the patch in game, with the latest PolyPlus, on every Minecraft version it ships
-for on Fabric, on Linux and Windows ([Verity](https://github.com/prometheusreengineering/verity)). The games play
+On every pull request, CI also starts the patch in game, with the latest PolyPlus, on every Minecraft version OneClient
+ships (Fabric, and Ornithe 1.8.9), on Linux and Windows ([Verity](https://github.com/prometheusreengineering/verity)). The games play
 signed in to a recorded session of PolyPlus's real server
 ([minecraft-polyplus-data](https://github.com/prometheusreengineering/minecraft-polyplus-data)), so pull requests from
 forks run it too. The Tests, Games and Coverage checks on the pull request show the results, and the Coverage check

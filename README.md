@@ -28,8 +28,10 @@ That's every version PolyPlus ships, in OneClient or any other launcher.
 - **Every cosmetic and emote unlocked**, so you can equip and play anything in PolyPlus's wardrobe.
 - **What you equip is saved**: your outfit, particle color and cosmetic colors stay on this computer across restarts,
   since PolyPlus's servers only save cosmetics you own.
+- **Nothing goes away**: a cosmetic PolyPlus stops offering stays in your game.
 - **Safe across PolyPlus updates**: if an update changes something Prometheus hooks into, that part is skipped instead
   of crashing your game.
+- **Checked on every OneClient version**: every version OneClient ships is started in game every day.
 
 > [!NOTE]
 > Everything is unlocked in your game only. PolyPlus's servers never hear about what you equip or the emotes you play,
