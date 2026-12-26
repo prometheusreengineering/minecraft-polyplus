@@ -6,7 +6,7 @@
 
     <groupId>ing.prometheusreengineer.minecraft</groupId>
     <artifactId>prometheus</artifactId>
-    <version>1.0.0-polyplus</version>
+    <version>1.1.0-polyplus</version>
     <description>The Prometheus' patch for PolyPlus (OneClient).</description>
 
     <repositories>
