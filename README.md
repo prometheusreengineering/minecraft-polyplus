@@ -50,6 +50,7 @@ To use another folder, set the `PROMETHEUS_FOLDER` environment variable. Inside 
 | File                     | What it holds                                                                |
 |:-------------------------|------------------------------------------------------------------------------|
 | `polyplus/equipped.json` | What you equipped: cosmetics per slot, your particle color and cosmetic colors. |
+| `polyplus/cosmetics.json` | Every cosmetic PolyPlus has ever listed, downloaded at each start, so ones it takes out stay yours. |
 | `logs/polyplus.log`      | What Prometheus did, and anything it had to skip. Attach it to bug reports.  |
 
 ## Disclaimer
