@@ -4,6 +4,8 @@
 # Every file is checked against Modrinth's sha512. In a GitHub Actions step, writes version=<version number> to the
 # step's outputs and a line to its summary.
 set -euo pipefail
+# jq ends its lines with \r\n on Windows.
+jq() { command jq "$@" | tr -d '\r'; }
 
 dir="$1"
 mock="1.21.11"
