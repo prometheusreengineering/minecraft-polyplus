@@ -14,7 +14,7 @@ jq() { command jq "$@" | tr -d '\r'; }
 dir="$1"
 mock="1.21.11"
 api="https://api.modrinth.com/v2/project/polyplus/version"
-agent="prometheusreengineering/minecraft-polyplus (CI)"
+agent="prometheusreengineering/polyplus (CI)"
 
 versions="$(curl -fsSL --retry 3 -A "$agent" "$api")"
 releases="$(jq -c '[.[] | select(.version_type == "release") | .release = (.version_number | ltrimstr("v") | split("+")[0])]

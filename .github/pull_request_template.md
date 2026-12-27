@@ -18,5 +18,5 @@ version. CI runs every version PolyPlus ships for through Verity. -->
       `lambda$...`), and their targets exist in current PolyPlus builds.
 - [ ] New mixin handlers catch `RuntimeException | LinkageError` and pass it to `Problems.report`, so a PolyPlus
       change can't crash the game.
-- [ ] I followed the [AI policy](https://github.com/prometheusreengineering/minecraft-polyplus/blob/main/CONTRIBUTING.md#ai): I wrote or understand every line, and I'm the one discussing
+- [ ] I followed the [AI policy](https://github.com/prometheusreengineering/polyplus/blob/main/CONTRIBUTING.md#ai): I wrote or understand every line, and I'm the one discussing
       this PR.

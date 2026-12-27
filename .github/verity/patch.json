@@ -1,7 +1,0 @@
-{
-    "name": "PolyPlus (OneClient)",
-    "classPaths": [
-        "org.polyfrost.polyplus.PolyPlusPreLaunch"
-    ],
-    "repositoryName": "minecraft-polyplus"
-}

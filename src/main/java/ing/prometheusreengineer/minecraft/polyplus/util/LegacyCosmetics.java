@@ -23,13 +23,13 @@ import java.util.Map;
 
 /**
  * Every cosmetic group PolyPlus's catalog has ever listed, so the ones PolyPlus takes out of it stay owned
- * ({@link Catalog}). minecraft-polyplus-data's record workflow keeps the list up to date;
+ * ({@link Catalog}). polyplus-data's record workflow keeps the list up to date;
  * {@code OS.getConfigFolder()/polyplus/cosmetics.json} is the last copy downloaded.
  */
 public final class LegacyCosmetics {
     private static final Log log = Log.get("polyplus", "cosmetics");
     static final String DOWNLOAD_URL =
-            "https://raw.githubusercontent.com/prometheusreengineering/minecraft-polyplus-data/main/cosmetics.json";
+            "https://raw.githubusercontent.com/prometheusreengineering/polyplus-data/main/cosmetics.json";
 
     /** The groups as JSON: this starts before PolyPlus's classes may load, so {@link #groups} makes them PolyPlus's. */
     private static JsonObject entries = new JsonObject();

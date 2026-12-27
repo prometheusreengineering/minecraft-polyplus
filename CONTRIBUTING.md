@@ -4,7 +4,7 @@ Want help contributing? Join the [Discord](https://discord.gg/BFDWmPfmXg)!
 
 ## Code Contributions
 
-The patch has no loader entry points or mod metadata: the [Prometheus loader](https://github.com/prometheusreengineering/prometheus-minecraft) adds the jar to the game's class path, registers `prometheus.polyplus.mixins.json` and calls [`PrometheusPolyPlus`](src/main/java/ing/prometheusreengineer/minecraft/polyplus/PrometheusPolyPlus.java) (declared in `META-INF/services`). That runs before PolyPlus's classes load, so it must never touch them. Everything else happens in the mixins, when PolyPlus reads what the server sent or is about to send something.
+The patch has no loader entry points or mod metadata: the [Prometheus loader](https://github.com/prometheusreengineering/prometheus) adds the jar to the game's class path, registers `prometheus.polyplus.mixins.json` and calls [`PrometheusPolyPlus`](src/main/java/ing/prometheusreengineer/minecraft/polyplus/PrometheusPolyPlus.java) (declared in `META-INF/services`). That runs before PolyPlus's classes load, so it must never touch them. Everything else happens in the mixins, when PolyPlus reads what the server sent or is about to send something.
 
 Please use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) in your pull request titles.
 
@@ -27,17 +27,17 @@ mvn -B package
 On every pull request, CI also starts the patch in game, with the latest PolyPlus, on every Minecraft version OneClient
 ships (Fabric, and Ornithe 1.8.9), on Linux and Windows ([Verity](https://github.com/prometheusreengineering/verity)). The games play
 signed in to a recorded session of PolyPlus's real server
-([minecraft-polyplus-data](https://github.com/prometheusreengineering/minecraft-polyplus-data)), so pull requests from
+([polyplus-data](https://github.com/prometheusreengineering/polyplus-data)), so pull requests from
 forks run it too. The Tests, Games and Coverage checks on the pull request show the results, and the Coverage check
 marks the lines your change added that nothing ran.
 
 ### Running it in game
 
-1. Install the [Prometheus loader](https://github.com/prometheusreengineering/prometheus-minecraft/releases/latest) in
+1. Install the [Prometheus loader](https://github.com/prometheusreengineering/prometheus/releases/latest) in
    an instance that has PolyPlus (OneClient's, or any launcher's with PolyPlus in its `mods` folder).
 2. Add this JVM argument to the instance, so the loader takes your build instead of downloading the released patch:
    ```
-   -Dprometheus.patch.minecraft-polyplus.path=<this repo>/target/prometheus-<version>-polyplus.jar
+   -Dprometheus.patch.polyplus.path=<this repo>/target/prometheus-<version>-polyplus.jar
    ```
    Add `-Dprometheus.debug=true` for debug lines too.
 3. Start the game. The patch logs to `logs/polyplus.log` in the Prometheus folder (`%APPDATA%\.minecraft\prometheus` on
