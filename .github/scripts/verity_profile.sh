@@ -70,9 +70,7 @@ jq --argjson builds "$polyplus" \
         "-Dprometheus.folder=" + $folder,
         "-Dprometheus.offline=true",
         "-Dprometheus.core.path=" + $core,
-        "-Dprometheus.patch.polyplus.path=" + $patch,
-        # its name in patches.json before the repository was renamed
-        "-Dprometheus.patch.minecraft-polyplus.path=" + $patch
+        "-Dprometheus.patch.polyplus.path=" + $patch
       ] + (if $agent == "" then [] else [$agent] end)
     | .files = [{from: $prepared, to: $folder}] + (.files // [])' verity.json > profile.json
 mv profile.json verity.json
