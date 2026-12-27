@@ -7,10 +7,8 @@
 # downloaded.
 #
 # The game only gets stage 0 (verity.json's mods); the core and the patch come from the paths below, as
-# -Dprometheus.core.path and -Dprometheus.patch.minecraft-polyplus.path, and the core reads patches.json from the
-# prometheus folder's cache, offline, so a run never asks GitHub for anything. Until prometheus-minecraft's
-# patches.json lists this patch (only after its first release, since installed cores read it live), the cached copy
-# gets .github/verity/patch.json added, the entry it will have.
+# -Dprometheus.core.path and -Dprometheus.patch.polyplus.path, and the core reads patches.json from the
+# prometheus folder's cache, offline, so a run never asks GitHub for anything.
 #
 # Each game gets its own prometheus folder: ./prometheus is copied to .prometheus in its game directory (the profile's
 # files), and -Dprometheus.folder names it relative to the game's working directory. Verity runs several games at once
@@ -39,9 +37,7 @@ if [ "${RUNNER_OS:-}" = Windows ] || ! command -v python3 > /dev/null; then py=p
 mkdir -p deps
 
 mkdir -p prometheus/cache
-jq --slurpfile entry .github/verity/patch.json \
-  'if any(.[]; .repositoryName == $entry[0].repositoryName) then . else . + $entry end' \
-  loader/patches.json > prometheus/cache/patches.json
+cp loader/patches.json prometheus/cache/patches.json
 
 agent=""
 if [ -f jacoco/jacocoagent.jar ]; then
@@ -74,6 +70,8 @@ jq --argjson builds "$polyplus" \
         "-Dprometheus.folder=" + $folder,
         "-Dprometheus.offline=true",
         "-Dprometheus.core.path=" + $core,
+        "-Dprometheus.patch.polyplus.path=" + $patch,
+        # its name in patches.json before the repository was renamed
         "-Dprometheus.patch.minecraft-polyplus.path=" + $patch
       ] + (if $agent == "" then [] else [$agent] end)
     | .files = [{from: $prepared, to: $folder}] + (.files // [])' verity.json > profile.json

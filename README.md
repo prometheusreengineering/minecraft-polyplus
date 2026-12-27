@@ -1,13 +1,13 @@
-# minecraft-polyplus
+# polyplus
 
-A [Prometheus](https://github.com/prometheusreengineering/prometheus-minecraft) patch for PolyPlus, OneClient's
+A [Prometheus](https://github.com/prometheusreengineering/prometheus) patch for PolyPlus, OneClient's
 cosmetics mod, that unlocks every cosmetic and emote in your game.
 
-[![Download Count](https://img.shields.io/github/downloads/prometheusreengineering/minecraft-polyplus/total?style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-polyplus/releases/)
+[![Download Count](https://img.shields.io/github/downloads/prometheusreengineering/polyplus/total?style=for-the-badge)](https://github.com/prometheusreengineering/polyplus/releases/)
 [![Discord](https://img.shields.io/discord/1197794960985043034?style=for-the-badge&label=Discord&color=rgb(88%2C%20101%2C%20242)%20)](https://discord.gg/BFDWmPfmXg)
-[![Unit tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fminecraft-polyplus%2Fbadges%2Funit-tests.json&style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-polyplus/actions/workflows/verity.yml)
-[![Verity](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fminecraft-polyplus%2Fbadges%2Fgames.json&style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-polyplus/actions/workflows/verity.yml)
-[![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fminecraft-polyplus%2Fbadges%2Fcoverage.json&style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-polyplus/actions/workflows/verity.yml)
+[![Unit tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fpolyplus%2Fbadges%2Funit-tests.json&style=for-the-badge)](https://github.com/prometheusreengineering/polyplus/actions/workflows/verity.yml)
+[![Verity](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fpolyplus%2Fbadges%2Fgames.json&style=for-the-badge)](https://github.com/prometheusreengineering/polyplus/actions/workflows/verity.yml)
+[![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fpolyplus%2Fbadges%2Fcoverage.json&style=for-the-badge)](https://github.com/prometheusreengineering/polyplus/actions/workflows/verity.yml)
 
 ## Compatibility
 
@@ -20,7 +20,7 @@ That's every version PolyPlus ships, in OneClient or any other launcher.
 
 > [!IMPORTANT]
 > This repo's releases aren't for you to download: they're for the
-> [Prometheus loader](https://github.com/prometheusreengineering/prometheus-minecraft/releases/latest), which installs
+> [Prometheus loader](https://github.com/prometheusreengineering/prometheus/releases/latest), which installs
 > them for you.
 
 ## Features

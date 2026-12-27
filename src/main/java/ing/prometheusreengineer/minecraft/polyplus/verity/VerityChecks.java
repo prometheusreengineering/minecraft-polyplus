@@ -33,7 +33,7 @@ import java.util.Set;
  *
  * <p>These prove that every mixin in {@value #MIXIN_CONFIG} was applied to this PolyPlus build: each target class is
  * loaded (which applies our mixins) and must then carry methods merged from our mixin. {@link GameChecks} then checks
- * the unlock itself, against a recorded session of PolyPlus's real server (minecraft-polyplus-data).
+ * the unlock itself, against a recorded session of PolyPlus's real server (polyplus-data).
  */
 public final class VerityChecks {
     static final String MIXIN_CONFIG = "prometheus.polyplus.mixins.json";

@@ -31,7 +31,7 @@ import zipfile
 
 BASE = "https://data-v2.polyfrost.org"
 CATALOG = BASE + "/oneclient/bundles/stable/metadata.json"
-AGENT = "prometheusreengineering/minecraft-polyplus (CI)"
+AGENT = "prometheusreengineering/polyplus (CI)"
 POLYPLUS = "Iw9mZi4a"  # PolyPlus's Modrinth project id, in its files' download URLs
 FABRIC_DEPENDENCIES = "config/fabric_loader_dependencies.json"
 DEPENDENCY_KINDS = ("depends", "recommends", "suggests", "conflicts", "breaks")
